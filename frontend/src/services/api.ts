@@ -7,6 +7,7 @@ import type {
   FaseTablon,
   Intento,
   IntentoCalificado,
+  ModeloCicloVida,
   IntentoEnCurso,
   AvisoDuelo,
   Autoevaluacion,
@@ -110,6 +111,21 @@ export function elegirTecnica<T>(intentoId: number, tecnica: TecnicaElicitacion)
 /** CU-01: registra un turno; devuelve el estado del diálogo con el turno recién jugado. */
 export function registrarTurno<T>(intentoId: number, opcionId: number): Promise<T> {
   return http(`/intentos/${intentoId}/dialogo/turnos`, { method: 'POST', body: { opcionId } });
+}
+
+/** CU-14: registra el modelo de ciclo de vida; devuelve el estado de la simulación. */
+export function elegirModeloSimulacion<T>(intentoId: number, modelo: ModeloCicloVida): Promise<T> {
+  return http(`/intentos/${intentoId}/simulacion/modelo`, { method: 'POST', body: { modelo } });
+}
+
+/** CU-14: registra la decisión del turno actual; devuelve la consecuencia, el cambio y el siguiente turno. */
+export function decidirSimulacion<T>(intentoId: number, decisionId: number): Promise<T> {
+  return http(`/intentos/${intentoId}/simulacion/decisiones`, { method: 'POST', body: { decisionId } });
+}
+
+/** CU-15: voltea una carta; la segunda de cada pareja consume un intento y dice si forman par. */
+export function voltearCarta<T>(intentoId: number, posicion: number): Promise<T> {
+  return http(`/intentos/${intentoId}/memorama/cartas/${posicion}/voltear`, { method: 'POST' });
 }
 
 /** CU-05: ejecuta una simulación del escenario con lo guardado (máximo 5 por intento). */

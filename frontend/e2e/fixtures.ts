@@ -119,11 +119,11 @@ export async function entrarAlReto(page: Page, faseOrden: number, tituloReto: st
 }
 
 /**
- * Retos del Sprint 3 que se intercalan en las fases del Sprint 2 (CU-07 abre la fase 1 y CU-05 va entre
+ * Retos del Sprint 3 que se intercalan en las fases del Sprint 2 (CU-07 abre la fase 1, CU-14 y CU-15 las cierran y CU-05 va entre
  * CU-04 y CU-06). Estas pruebas miden los retos del Sprint 2, así que los dan por aprobados sin recompensa;
  * CU-05 y CU-07 tienen sus propias pruebas de API y de navegador.
  */
-export const MECANICAS_SPRINT3_PREVIAS = ['EXPEDIENTE_PROYECTO', 'SIMULADOR_ESCENARIOS'];
+export const MECANICAS_SPRINT3_PREVIAS = ['EXPEDIENTE_PROYECTO', 'SIMULACION_TURNOS', 'MEMORAMA', 'SIMULADOR_ESCENARIOS'];
 
 export const DB_URL = process.env.E2E_DATABASE_URL ?? 'postgresql://pickquest:pickquest@localhost:5432/pickquest';
 
