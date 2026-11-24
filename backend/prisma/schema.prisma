@@ -41,6 +41,8 @@ enum Mecanica {
   REPARTO_PRESUPUESTO // CU-06
   EXPEDIENTE_PROYECTO // CU-07 (Sprint 3)
   LINEA_TIEMPO // CU-08
+  SIMULACION_TURNOS // CU-14 (Sprint 3)
+  MEMORAMA // CU-15 (Sprint 3)
 }
 
 enum EstadoIntento {
@@ -306,6 +308,12 @@ model Reto {
   expediente              Expediente?
   documentosExpediente    DocumentoExpediente[]
   caracteristicasProyecto CaracteristicaProyecto[]
+  // CU-14
+  proyectoSimulado        ProyectoSimulado?
+  eventosTurno            EventoTurno[]
+  // CU-15
+  memorama                Memorama?
+  paresMemorama           ParMemorama[]
 
   @@unique([faseId, orden])
   @@map("reto")
@@ -345,6 +353,11 @@ model IntentoReto {
   simulacionesEscenario    SimulacionEscenario[]
   evidenciasSeleccionadas  EvidenciaSeleccionada[]
   eleccionModelo           EleccionModelo?
+  respuestaSimulacion      RespuestaSimulacion?
+  decisionesTomadas        DecisionTomada[]
+  cartasIntento            CartaIntento[]
+  respuestaMemorama        RespuestaMemorama?
+  volteosMemorama          VolteoMemorama[]
 
   @@index([estudianteId, retoId, estado])
   @@map("intento_reto")
@@ -360,6 +373,8 @@ enum TipoPista {
   DEPENDENCIA // bloqueId y requiereId
   RANGO_ESCENARIO // CU-05: el rango aceptable se lee del escenario del reto
   DOCUMENTO // CU-07: documentoId (documento del expediente que se resalta)
+  DECISION_DESCARTADA // CU-14: decisionId (decisión inadecuada del turno que se descarta)
+  PAR_REVELADO // CU-15: parId (par que se mostró unos segundos)
 }
 
 // Una ayuda pertenece a un intento concreto (RN-10: máximo 1 por intento).
@@ -380,6 +395,8 @@ model UsoAyuda {
   bloqueId            Int?
   requiereId          Int?
   documentoId         Int?
+  decisionId          Int?
+  parId               Int?
 
   intento           IntentoReto           @relation(fields: [intentoId], references: [id], onDelete: Cascade)
   objeto            Objeto                @relation(fields: [objetoId], references: [id], onDelete: Restrict)
@@ -390,6 +407,8 @@ model UsoAyuda {
   bloque            BloquePlan?           @relation("PistaBloque", fields: [bloqueId], references: [id], onDelete: Restrict)
   requiere          BloquePlan?           @relation("PistaRequiere", fields: [requiereId], references: [id], onDelete: Restrict)
   documento         DocumentoExpediente?  @relation(fields: [documentoId], references: [id], onDelete: Restrict)
+  decision          DecisionTurno?        @relation(fields: [decisionId], references: [id], onDelete: Restrict)
+  par               ParMemorama?          @relation(fields: [parId], references: [id], onDelete: Restrict)
 
   distractoresRetirados DistractorRetirado[]
 
@@ -1393,20 +1412,20 @@ enum EstadoDuelo {
 }
 
 model Duelo {
-  id          Int         @id @default(autoincrement())
-  retadorId   Int
-  retadoId    Int
-  tema        TemaFase
-  estado      EstadoDuelo @default(PENDIENTE)
-  creadoEn    DateTime    @default(now())
+  id               Int         @id @default(autoincrement())
+  retadorId        Int
+  retadoId         Int
+  tema             TemaFase
+  estado           EstadoDuelo @default(PENDIENTE)
+  creadoEn         DateTime    @default(now())
   // creadoEn + 48 h (RN-15).
-  expiraEn    DateTime
+  expiraEn         DateTime
   // null con empate exacto o sin terminar.
-  ganadorId   Int?
-  empate      Boolean     @default(false)
-  terminadoEn DateTime?
+  ganadorId        Int?
+  empate           Boolean     @default(false)
+  terminadoEn      DateTime?
   // D-001: el retador ya vio el aviso de cierre (rechazo o expiración) de su duelo.
-  avisoCierreVisto Boolean @default(false)
+  avisoCierreVisto Boolean     @default(false)
 
   retador    Estudiante       @relation("DueloRetador", fields: [retadorId], references: [id], onDelete: Cascade)
   retado     Estudiante       @relation("DueloRetado", fields: [retadoId], references: [id], onDelete: Cascade)
@@ -1467,4 +1486,168 @@ model ResultadoDuelo {
 
   @@id([dueloId, estudianteId])
   @@map("resultado_duelo")
+}
+
+// =====================================================================
+// CU-14 Simulación de gestión por turnos (RF-21, RN-32)
+// =====================================================================
+
+enum CalidadDecision {
+  RECOMENDADA
+  ACEPTABLE
+  INADECUADA
+}
+
+// 1:1 con Reto. El modelo adecuado y su explicación son la referencia (RN-31).
+model ProyectoSimulado {
+  retoId              Int             @id
+  nombreProyecto      String
+  contexto            String          @db.Text
+  modeloAdecuado      ModeloCicloVida
+  explicacionModelo   String          @db.Text
+  presupuestoInicial  Int // 0-100
+  tiempoInicial       Int // 0-100
+  satisfaccionInicial Int // 0-100
+
+  reto Reto @relation(fields: [retoId], references: [id], onDelete: Cascade)
+
+  @@map("proyecto_simulado")
+}
+
+model EventoTurno {
+  id          Int    @id @default(autoincrement())
+  retoId      Int
+  numero      Int // 1..N, en orden
+  titulo      String
+  descripcion String @db.Text
+
+  reto       Reto            @relation(fields: [retoId], references: [id], onDelete: Cascade)
+  decisiones DecisionTurno[]
+
+  @@unique([retoId, numero])
+  @@map("evento_turno")
+}
+
+model DecisionTurno {
+  id                Int             @id @default(autoincrement())
+  eventoId          Int
+  orden             Int
+  texto             String          @db.Text
+  consecuencia      String          @db.Text // se muestra DESPUÉS de elegir (paso 6)
+  calidad           CalidadDecision // nunca viaja antes de RN-31
+  explicacion       String          @db.Text // referencia (RN-31)
+  deltaPresupuesto  Int
+  deltaTiempo       Int
+  deltaSatisfaccion Int
+
+  evento  EventoTurno      @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  tomadas DecisionTomada[]
+  ayudas  UsoAyuda[]
+
+  @@unique([eventoId, orden])
+  @@map("decision_turno")
+}
+
+// 1:1 con IntentoReto: modelo elegido e indicadores actuales.
+model RespuestaSimulacion {
+  intentoId     Int              @id
+  modeloElegido ModeloCicloVida?
+  presupuesto   Int
+  tiempo        Int
+  satisfaccion  Int
+  fracasado     Boolean          @default(false) // FE1
+
+  intento IntentoReto @relation(fields: [intentoId], references: [id], onDelete: Cascade)
+
+  @@map("respuesta_simulacion")
+}
+
+model DecisionTomada {
+  intentoId    Int
+  turno        Int
+  decisionId   Int
+  presupuesto  Int // indicadores DESPUÉS de aplicar la decisión (bitácora, FA4)
+  tiempo       Int
+  satisfaccion Int
+
+  intento  IntentoReto   @relation(fields: [intentoId], references: [id], onDelete: Cascade)
+  decision DecisionTurno @relation(fields: [decisionId], references: [id], onDelete: Restrict)
+
+  @@id([intentoId, turno])
+  @@map("decision_tomada")
+}
+
+// =====================================================================
+// CU-15 Memorama de requerimientos y criterios de aceptación (RF-22, RN-33)
+// =====================================================================
+
+enum LadoCarta {
+  REQUERIMIENTO
+  CRITERIO
+}
+
+// 1:1 con Reto.
+model Memorama {
+  retoId          Int @id
+  intentosMaximos Int
+
+  reto Reto @relation(fields: [retoId], references: [id], onDelete: Cascade)
+
+  @@map("memorama")
+}
+
+model ParMemorama {
+  id            Int    @id @default(autoincrement())
+  retoId        Int
+  orden         Int
+  requerimiento String @db.Text
+  criterio      String @db.Text
+  explicacion   String @db.Text // referencia (RN-31)
+
+  reto   Reto           @relation(fields: [retoId], references: [id], onDelete: Cascade)
+  cartas CartaIntento[]
+  ayudas UsoAyuda[]
+
+  @@unique([retoId, orden])
+  @@map("par_memorama")
+}
+
+// Tablero barajado de cada intento (posición → par y lado).
+model CartaIntento {
+  intentoId Int
+  posicion  Int
+  parId     Int
+  lado      LadoCarta
+
+  intento IntentoReto @relation(fields: [intentoId], references: [id], onDelete: Cascade)
+  par     ParMemorama @relation(fields: [parId], references: [id], onDelete: Restrict)
+
+  @@id([intentoId, posicion])
+  @@map("carta_intento")
+}
+
+// 1:1 con IntentoReto.
+model RespuestaMemorama {
+  intentoId      Int  @id
+  cartaPendiente Int? // posición de la primera carta volteada del intento de turno actual
+  intentosUsados Int  @default(0)
+
+  intento IntentoReto @relation(fields: [intentoId], references: [id], onDelete: Cascade)
+
+  @@map("respuesta_memorama")
+}
+
+model VolteoMemorama {
+  id        Int      @id @default(autoincrement())
+  intentoId Int
+  numero    Int
+  posicionA Int
+  posicionB Int
+  esPar     Boolean
+  creadoEn  DateTime @default(now())
+
+  intento IntentoReto @relation(fields: [intentoId], references: [id], onDelete: Cascade)
+
+  @@unique([intentoId, numero])
+  @@map("volteo_memorama")
 }

@@ -25,7 +25,9 @@ import { BANCO_PREGUNTAS } from './contenido/banco-preguntas';
 import { MATERIAL_POR_TEMA } from './contenido/estudio';
 import { INSPECCION } from './contenido/inspeccion';
 import { LINEA_TIEMPO } from './contenido/linea-tiempo';
+import { MEMORAMA } from './contenido/memorama';
 import { MOSCOW } from './contenido/tablero-moscow';
+import { SIMULACION_TURNOS } from './contenido/simulacion-turnos';
 import { OBJETOS } from './contenido/objetos';
 import { PRESUPUESTO } from './contenido/presupuesto';
 import { RetoBase } from './contenido/tipos';
@@ -44,9 +46,11 @@ interface RetoDefinicion {
 const RETOS: RetoDefinicion[] = [
   { faseOrden: 1, orden: 1, mecanica: 'EXPEDIENTE_PROYECTO', base: EXPEDIENTE, crearContenido: crearExpediente },
   { faseOrden: 1, orden: 2, mecanica: 'LINEA_TIEMPO', base: LINEA_TIEMPO, crearContenido: crearLineaTiempo },
+  { faseOrden: 1, orden: 3, mecanica: 'SIMULACION_TURNOS', base: SIMULACION_TURNOS, crearContenido: crearSimulacion },
   { faseOrden: 2, orden: 1, mecanica: 'DIALOGO_STAKEHOLDER', base: DIALOGO, crearContenido: crearDialogo },
   { faseOrden: 2, orden: 2, mecanica: 'ARMADO_PIEZAS', base: HISTORIAS, crearContenido: crearHistorias },
   { faseOrden: 2, orden: 3, mecanica: 'TABLERO_MOSCOW', base: MOSCOW, crearContenido: crearMoscow },
+  { faseOrden: 2, orden: 4, mecanica: 'MEMORAMA', base: MEMORAMA, crearContenido: crearMemorama },
   { faseOrden: 3, orden: 1, mecanica: 'INSPECCION_SISTEMA', base: INSPECCION, crearContenido: crearInspeccion },
   { faseOrden: 3, orden: 2, mecanica: 'SIMULADOR_ESCENARIOS', base: ESCENARIO_CALIDAD, crearContenido: crearEscenario },
   { faseOrden: 3, orden: 3, mecanica: 'REPARTO_PRESUPUESTO', base: PRESUPUESTO, crearContenido: crearPresupuesto },
@@ -95,6 +99,10 @@ async function borrarContenido(tx: Tx, retoId: number) {
   await tx.documentoExpediente.deleteMany({ where: { retoId } }); // cascada: fragmentos
   await tx.caracteristicaProyecto.deleteMany({ where: { retoId } });
   await tx.expediente.deleteMany({ where: { retoId } });
+  await tx.eventoTurno.deleteMany({ where: { retoId } }); // cascada: decisiones
+  await tx.proyectoSimulado.deleteMany({ where: { retoId } });
+  await tx.parMemorama.deleteMany({ where: { retoId } });
+  await tx.memorama.deleteMany({ where: { retoId } });
 }
 
 /** CU-08 */
@@ -237,6 +245,41 @@ async function crearExpediente(tx: Tx, retoId: number) {
       });
     }
   }
+}
+
+/** CU-14 */
+async function crearSimulacion(tx: Tx, retoId: number) {
+  const c = SIMULACION_TURNOS;
+  await tx.proyectoSimulado.create({
+    data: {
+      retoId,
+      nombreProyecto: c.nombreProyecto,
+      contexto: c.contextoProyecto,
+      modeloAdecuado: c.modeloAdecuado,
+      explicacionModelo: c.explicacionModelo,
+      presupuestoInicial: c.presupuestoInicial,
+      tiempoInicial: c.tiempoInicial,
+      satisfaccionInicial: c.satisfaccionInicial,
+    },
+  });
+  let numero = 1;
+  for (const e of c.eventos) {
+    const evento = await tx.eventoTurno.create({
+      data: { retoId, numero: numero++, titulo: e.titulo, descripcion: e.descripcion },
+    });
+    let orden = 1;
+    for (const d of e.decisiones) {
+      await tx.decisionTurno.create({ data: { eventoId: evento.id, orden: orden++, ...d } });
+    }
+  }
+}
+
+/** CU-15 */
+async function crearMemorama(tx: Tx, retoId: number) {
+  await tx.memorama.create({ data: { retoId, intentosMaximos: MEMORAMA.intentosMaximos } });
+  await tx.parMemorama.createMany({
+    data: MEMORAMA.pares.map((p, i) => ({ retoId, orden: i + 1, ...p })),
+  });
 }
 
 /** CU-05 */
