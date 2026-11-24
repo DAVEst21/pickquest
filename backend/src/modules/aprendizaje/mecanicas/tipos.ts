@@ -47,6 +47,11 @@ export interface EvaluadorMecanica {
   calificar(db: Db, intentoId: number): Promise<ResultadoCalificacion>;
   /** Efecto de la ayuda (FA2) sobre el estado actual del intento. No escribe. */
   aplicarAyuda(db: Db, intentoId: number): Promise<PistaDto>;
+  /**
+   * Opcional. Se llama una sola vez, al crear el intento (no al retomarlo), para sembrar el estado propio de la
+   * mecánica: los indicadores iniciales de CU-14 o el tablero barajado de CU-15.
+   */
+  alCrearIntento?(db: Db, intentoId: number, retoId: number): Promise<void>;
 }
 
 export async function retoIdDeIntento(db: Db, intentoId: number): Promise<number> {

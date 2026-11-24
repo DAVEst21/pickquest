@@ -52,7 +52,7 @@ describe('RF-19 perfil y RF-20 clasificación (e2e)', () => {
       planActivo: null,
     });
     expect(res.estrellasPorFase).toHaveLength(3);
-    expect(res.estrellasPorFase[0]).toMatchObject({ orden: 1, retosAprobados: 0, totalRetos: 2, estrellas: 0, estrellasMaximas: 6, calificacionEstrellasFase: null });
+    expect(res.estrellasPorFase[0]).toMatchObject({ orden: 1, retosAprobados: 0, totalRetos: 3, estrellas: 0, estrellasMaximas: 9, calificacionEstrellasFase: null });
     expect(res.inventario).toHaveLength(1);
     expect(res.inventario[0]).toMatchObject({ nombre: 'Poción de Sabiduría', cantidad: 2, equipado: true });
   });
@@ -64,8 +64,9 @@ describe('RF-19 perfil y RF-20 clasificación (e2e)', () => {
     const res = (await perfil(e).expect(200)).body;
     const total = retos.filter((x) => x.fase.orden === 1).reduce((s, r) => s + r.recompensaXp, 0);
     expect(res.xpTotal).toBe(total);
-    expect(res.estrellasPorFase[0]).toMatchObject({ retosAprobados: 2, totalRetos: 2, estrellas: 6, calificacionEstrellasFase: 3 });
-    expect(res.estrellasTotales).toBe(6);
+    // CU-07 y CU-08 al 100 % (3 estrellas cada uno) y CU-14 con 93 % (2 estrellas): 8 de 9; el promedio 2.67 se redondea a 3
+    expect(res.estrellasPorFase[0]).toMatchObject({ retosAprobados: 3, totalRetos: 3, estrellas: 8, calificacionEstrellasFase: 3 });
+    expect(res.estrellasTotales).toBe(8);
     expect(res.nivel).toBe(Math.floor(total / 500) + 1);
   });
 

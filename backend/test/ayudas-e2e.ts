@@ -234,6 +234,48 @@ export async function resolver(
       }
       return;
     }
+    case 'SIMULACION_TURNOS': {
+      // CU-14 se conduce turno por turno: `perfecto` = modelo adecuado y las decisiones recomendadas;
+      // `malo` = otro modelo y siempre las inadecuadas (el proyecto fracasa en el turno 5).
+      const proyecto = await prisma.proyectoSimulado.findUniqueOrThrow({ where: { retoId } });
+      await http(app)
+        .post(`${base}/simulacion/modelo`)
+        .set(auth(e))
+        .send({ modelo: modo === 'perfecto' ? proyecto.modeloAdecuado : proyecto.modeloAdecuado === 'CASCADA' ? 'ESPIRAL' : 'CASCADA' })
+        .expect(200);
+      const eventos = await prisma.eventoTurno.findMany({
+        where: { retoId },
+        orderBy: { numero: 'asc' },
+        include: { decisiones: true },
+      });
+      for (const evento of eventos) {
+        const decision = evento.decisiones.find((d) => d.calidad === (modo === 'perfecto' ? 'RECOMENDADA' : 'INADECUADA'))!;
+        const res = await http(app).post(`${base}/simulacion/decisiones`).set(auth(e)).send({ decisionId: decision.id }).expect(200);
+        if (res.body.terminado) break;
+      }
+      return;
+    }
+    case 'MEMORAMA': {
+      // `perfecto` = los 8 pares a la primera (8 intentos); `malo` = 20 intentos con cartas que no forman par.
+      const cartas = await prisma.cartaIntento.findMany({ where: { intentoId: intento.intentoId }, orderBy: { posicion: 'asc' } });
+      const voltear = (posicion: number) =>
+        http(app).post(`${base}/memorama/cartas/${posicion}/voltear`).set(auth(e)).expect(200);
+      if (modo === 'perfecto') {
+        const porPar = new Map<number, number[]>();
+        cartas.forEach((c) => porPar.set(c.parId, [...(porPar.get(c.parId) ?? []), c.posicion]));
+        for (const [, [a, b]] of porPar) {
+          await voltear(a);
+          await voltear(b);
+        }
+      } else {
+        const otra = cartas.find((c) => c.parId !== cartas[0].parId)!.posicion;
+        for (let i = 0; i < 20; i++) {
+          await voltear(0);
+          await voltear(otra);
+        }
+      }
+      return;
+    }
     default:
       throw new Error(`Mecánica sin resolver en la prueba: ${intento.reto.mecanica}`);
   }

@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { IntentoReto, Mecanica, Prisma, Reto, TecnicaElicitacion } from '@prisma/client';
+import { IntentoReto, Mecanica, ModeloCicloVida, Prisma, Reto, TecnicaElicitacion } from '@prisma/client';
 import { esConflictoTransaccion } from '../../common/prisma/prisma-errores';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { EconomiaService } from '../economia/economia.service';
@@ -124,6 +124,8 @@ export class AprendizajeService {
       const intento =
         existente ??
         (await tx.intentoReto.create({ data: { estudianteId, retoId, estado: 'EN_CURSO' } }));
+      // CU-14 y CU-15 siembran su estado (indicadores, tablero barajado) solo al crear el intento, no al retomarlo.
+      if (!existente) await this.mecanicas.obtener(reto.mecanica).alCrearIntento?.(tx, intento.id, retoId);
       return this.construirEnCurso(tx, { ...intento, reto });
     });
   }
@@ -216,6 +218,30 @@ export class AprendizajeService {
         throw new BadRequestException('Este reto no es un simulador de escenarios de calidad');
       }
       return this.mecanicas.escenarios.simular(tx, intentoId);
+    });
+  }
+
+  /** CU-14, paso 3: registra el modelo de ciclo de vida con el que se dirigirá el proyecto. */
+  elegirModeloSimulacion(estudianteId: number, intentoId: number, modelo: ModeloCicloVida) {
+    return this.enTransaccion(estudianteId, async (tx) => {
+      await this.intentoDeMecanicaEnCurso(tx, estudianteId, intentoId, Mecanica.SIMULACION_TURNOS, 'una simulación de proyecto por turnos');
+      return this.mecanicas.simulacion.registrarModelo(tx, intentoId, modelo);
+    });
+  }
+
+  /** CU-14, pasos 4 a 6: registra la decisión del turno actual (FE1 fracaso, FE2 turno cerrado). */
+  registrarDecisionSimulacion(estudianteId: number, intentoId: number, decisionId: number) {
+    return this.enTransaccion(estudianteId, async (tx) => {
+      await this.intentoDeMecanicaEnCurso(tx, estudianteId, intentoId, Mecanica.SIMULACION_TURNOS, 'una simulación de proyecto por turnos');
+      return this.mecanicas.simulacion.registrarDecision(tx, intentoId, decisionId);
+    });
+  }
+
+  /** CU-15, pasos 3 a 6: voltea una carta del memorama (FE1 intentos agotados, FE2 carta no válida). */
+  voltearCartaMemorama(estudianteId: number, intentoId: number, posicion: number) {
+    return this.enTransaccion(estudianteId, async (tx) => {
+      await this.intentoDeMecanicaEnCurso(tx, estudianteId, intentoId, Mecanica.MEMORAMA, 'un memorama');
+      return this.mecanicas.memorama.voltear(tx, intentoId, posicion);
     });
   }
 
@@ -329,6 +355,20 @@ export class AprendizajeService {
     const intento = await this.obtenerIntentoPropio(db, estudianteId, intentoId);
     if (intento.estado !== 'EN_CURSO') {
       throw new ConflictException('Este intento ya fue calificado');
+    }
+    return intento;
+  }
+
+  private async intentoDeMecanicaEnCurso(
+    db: Db,
+    estudianteId: number,
+    intentoId: number,
+    mecanica: Mecanica,
+    descripcion: string,
+  ) {
+    const intento = await this.intentoEnCurso(db, estudianteId, intentoId);
+    if (intento.reto.mecanica !== mecanica) {
+      throw new BadRequestException(`Este reto no es ${descripcion}`);
     }
     return intento;
   }

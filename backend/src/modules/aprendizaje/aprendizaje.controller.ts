@@ -35,6 +35,7 @@ import {
   RegistrarAyudaDto,
 } from './dto/intento.dto';
 import { ElegirTecnicaDto, RegistrarTurnoDto } from './mecanicas/dialogo-stakeholder/dialogo-stakeholder.dto';
+import { ElegirModeloDto, RegistrarDecisionDto } from './mecanicas/simulacion-turnos/simulacion-turnos.dto';
 
 @ApiTags('Aprendizaje')
 @ApiBearerAuth()
@@ -169,6 +170,59 @@ export class AprendizajeController {
     @Param('intentoId', ParseIntPipe) intentoId: number,
   ) {
     return this.aprendizaje.simularEscenario(estudiante.id, intentoId);
+  }
+
+  @Post('intentos/:intentoId/simulacion/modelo')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'CU-14: elegir el modelo de ciclo de vida con el que se dirige el proyecto (RF-21)',
+    description:
+      'Solo se acepta antes de la primera decisión. Devuelve el estado de la simulación: indicadores, turno actual (sin calidad ni efectos de las decisiones) y bitácora.',
+  })
+  @ApiNotFoundResponse({ description: 'El intento no existe o no pertenece al estudiante' })
+  @ApiConflictResponse({ description: 'Ya hay decisiones tomadas, o el intento ya está calificado' })
+  elegirModeloSimulacion(
+    @EstudianteActual() estudiante: EstudianteAutenticado,
+    @Param('intentoId', ParseIntPipe) intentoId: number,
+    @Body() dto: ElegirModeloDto,
+  ) {
+    return this.aprendizaje.elegirModeloSimulacion(estudiante.id, intentoId, dto.modelo);
+  }
+
+  @Post('intentos/:intentoId/simulacion/decisiones')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'CU-14: registrar la decisión del turno actual (RF-21, RN-32)',
+    description:
+      'Aplica los efectos acotados entre 0 y 100 y devuelve la consecuencia, el cambio de cada indicador, los indicadores nuevos y el siguiente turno (o terminado: true). Si un indicador llega a 0 el proyecto fracasa y la simulación termina (FE1).',
+  })
+  @ApiBadRequestResponse({ description: 'Sin modelo elegido, decisión de otro turno o reto, o descartada por la ayuda' })
+  @ApiNotFoundResponse({ description: 'El intento no existe o no pertenece al estudiante' })
+  @ApiConflictResponse({ description: 'FE2: el turno ya está cerrado (las decisiones no se deshacen), o el intento está calificado' })
+  registrarDecisionSimulacion(
+    @EstudianteActual() estudiante: EstudianteAutenticado,
+    @Param('intentoId', ParseIntPipe) intentoId: number,
+    @Body() dto: RegistrarDecisionDto,
+  ) {
+    return this.aprendizaje.registrarDecisionSimulacion(estudiante.id, intentoId, dto.decisionId);
+  }
+
+  @Post('intentos/:intentoId/memorama/cartas/:posicion/voltear')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'CU-15: voltear una carta del memorama (RF-22, RN-33)',
+    description:
+      'La primera carta de una pareja queda pendiente y no consume intento. La segunda consume un intento y dice si forman par (esPar), los pares encontrados, los intentos restantes y si el juego terminó.',
+  })
+  @ApiBadRequestResponse({ description: 'FE2: la carta no existe, ya está emparejada o es la misma carta pendiente (no consume intento)' })
+  @ApiNotFoundResponse({ description: 'El intento no existe o no pertenece al estudiante' })
+  @ApiConflictResponse({ description: 'El juego ya terminó, o el intento ya está calificado' })
+  voltearCartaMemorama(
+    @EstudianteActual() estudiante: EstudianteAutenticado,
+    @Param('intentoId', ParseIntPipe) intentoId: number,
+    @Param('posicion', ParseIntPipe) posicion: number,
+  ) {
+    return this.aprendizaje.voltearCartaMemorama(estudiante.id, intentoId, posicion);
   }
 
   @Post('intentos/:intentoId/ayuda')

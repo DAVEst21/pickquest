@@ -60,9 +60,9 @@ describe('CU-07: expediente del proyecto (e2e)', () => {
     expect(await prisma.caracteristicaProyecto.count({ where: { retoId: reto.id } })).toBe(6);
   });
 
-  it('es el primer reto de la fase 1 y la línea de tiempo quedó en la posición 2 (RN-08)', async () => {
+  it('es el primer reto de la fase 1, la línea de tiempo quedó en la posición 2 y CU-14 cierra la fase (RN-08)', async () => {
     const retos = await prisma.reto.findMany({ where: { fase: { orden: 1 } }, orderBy: { orden: 'asc' } });
-    expect(retos.map((r) => r.mecanica)).toEqual(['EXPEDIENTE_PROYECTO', 'LINEA_TIEMPO']);
+    expect(retos.map((r) => r.mecanica)).toEqual(['EXPEDIENTE_PROYECTO', 'LINEA_TIEMPO', 'SIMULACION_TURNOS']);
   });
 
   it('publica documentos y características sin la referencia (RNF-SE-02)', async () => {
