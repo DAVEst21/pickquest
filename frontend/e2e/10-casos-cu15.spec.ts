@@ -29,14 +29,6 @@ async function tablero(intentoId: number) {
   return { cartas, pares: [...porPar.values()] as [number, number][] };
 }
 
-/** Voltea dos cartas que no forman par y espera a que se vuelvan a voltear (≈ 1.5 s). */
-async function fallar(a: number, b: number) {
-  await carta(a).click();
-  await carta(b).click();
-  await expect(page.getByText('No forman par')).toBeVisible();
-  await expect(carta(a)).toHaveAttribute('data-estado', 'BOCA_ABAJO', { timeout: 6_000 });
-}
-
 /** Llama a la API del servidor con la sesión del alumno (para preparar intentos sin pasar por la pantalla). */
 async function api(ruta: string, metodo = 'GET', cuerpo?: unknown) {
   const r = await fetch(`${BACK}${ruta}`, {
