@@ -2037,7 +2037,9 @@ Rama `feature/cu14-cu15`, creada desde `feature/sprint3-casos-faltantes`. Sin pu
 | 2 y 3. Servidor de CU-14 y CU-15 | `a0f13b2` | Evaluadores, endpoints, pistas, retroalimentación RN-31, pruebas unitarias y e2e de API. Los dos casos se confirmaron juntos porque comparten el registro de evaluadores, el módulo y el ayudante de pruebas |
 | 2 y 3. Interfaz y pruebas de navegador | `4103027` | `RetoSimulacionTurnos`, `RetoMemorama`, retroalimentación, tipos y `CP-ST-01..06`, `CP-MM-01..06` |
 | README | `b227461` | Tabla de retos y suites de navegador |
-| 4. Documentación | (el commit que agrega esta sección) | Esta sección y las capturas de evidencia |
+| 4. Documentación | `f48bb48` | Esta sección y las capturas de evidencia |
+| Ajuste de pruebas | `4a884bb` | La preparación de `05-casos-cu02` da por aprobado CU-14 (nuevo reto 3 de la fase 1); se quita una función sin uso del spec de CU-15 |
+| Cierre | (el commit que agrega la corrida final) | Resultados de la corrida final, sus registros y las capturas regeneradas |
 
 ### 12.2 Cumplimiento del anexo A
 
@@ -2144,18 +2146,24 @@ El resto usa los endpoints comunes: `POST /retos/:retoId/intentos`, `GET /intent
 
 ### 12.6 Resultados de la corrida completa
 
-**Estado: la corrida final «desde cero, sobre un proyecto de Compose aparte» NO se completó.** Los dos intentos de correrla (11:21 y 11:28 del 24 de noviembre) se cayeron a los pocos minutos porque el disco C: se quedó sin espacio (3 MB libres) y Docker Desktop dejó de responder; después de liberar unos 320 MB, Docker quedó detenido en un cuadro de diálogo de «Update Failed» que pide pulsar «Continue». Por eso lo siguiente son las corridas que sí terminaron durante el desarrollo, sobre una base de datos con migraciones y seed aplicados. Hay que repetir la corrida final completa (unitarias, e2e, suite de Playwright, builds y lint) antes de dar el cierre por bueno.
+**Estado: corrida final completa, desde cero y en verde.** Se hizo el 30 de noviembre de 2026 (21:03 a 22:20) sobre un proyecto de Compose aparte (`pq_f`), con `down -v` solo de ese proyecto: base de datos nueva, migraciones y seed aplicados al arrancar. El proyecto principal `pickquest` no se tocó (solo se detuvo para liberar los puertos y se volvió a levantar al final).
 
-| Suite | Resultado | Cuándo y dónde |
-|---|---|---|
-| Unitarias del backend | **332 de 332**, 29 archivos (incluye 40 nuevas de CU-14 y CU-15 y las de pista y retroalimentación) | 24 de noviembre, proyecto `pq_c` |
-| e2e del backend (`--runInBand`) | **273 de 273**, 17 archivos (20 de `cu14-simulacion`, 26 de `cu15-memorama`; se actualizaron `sprint2-aprendizaje`, `cu07`, `cu09` y `rf19-rf20`) | 24 de noviembre, proyecto `pq_c` |
-| Playwright `09-casos-cu14` (CP-ST-01 a 06) | **6 de 6** (tras corregir dos errores de la propia prueba) | 24 de noviembre, proyecto `pq_c` |
-| Playwright `10-casos-cu15` (CP-MM-01 a 06) | **6 de 6** (tras corregir una nota de la interfaz: «Ya usaste la ayuda…» no aparecía en la misma sesión) | 24 de noviembre, proyecto `pq_c` |
-| Type-check del backend y del frontend; lint del frontend | Correctos; lint con 0 advertencias y 0 errores | 24 de noviembre |
-| **No se corrieron** | Playwright 01 a 08 y 06 con los cambios (siguen dando por aprobados CU-14 y CU-15 en `fixtures.ts`), `npm run build` de backend y frontend, y todo lo anterior sobre una base nueva | pendiente |
+| Suite | Resultado |
+|---|---|
+| Unitarias del backend (`jest --ci`) | **332 de 332**, 29 archivos (incluye 40 nuevas de CU-14 y CU-15 y las de pista y retroalimentación) |
+| e2e del backend (`--runInBand`) | **273 de 273**, 17 archivos (20 de `cu14-simulacion`, 26 de `cu15-memorama`; se actualizaron `sprint2-aprendizaje`, `cu07`, `cu09` y `rf19-rf20`) |
+| `npm run build` del backend | Correcto |
+| `npm run build` del frontend | Correcto |
+| Lint del frontend (`oxlint`) | 0 advertencias y 0 errores |
+| Playwright, suite completa 01 a 10 | **96 de 96** en 1.1 h, incluidos `09-casos-cu14` (CP-ST-01 a 06) y `10-casos-cu15` (CP-MM-01 a 06) |
 
-Evidencia: capturas de pantalla de cada caso de CU-14 y CU-15 en `docs/evidencias/cu14-cu15/` (los registros `ejecuciones.jsonl` no se versionan).
+Antes de esta corrida hubo intentos que no se dieron por buenos, y cada uno dejó una corrección:
+
+- Los dos primeros intentos (24 de noviembre) se cayeron porque el disco C: se quedó sin espacio y Docker Desktop dejó de responder; se liberó espacio (caché de pip y temporales) y se actualizó WSL (`wsl --update`).
+- Un intento completo encontró 20 fallas en `05-casos-cu02`: su preparación no sabía que la fase 1 ahora tiene CU-14 como reto 3. Se corrigió la preparación (commit `4a884bb`) y una advertencia de lint, y se repitió todo.
+- En otro intento, CP-MM-05 se quedó esperando una vez (pasó 4 de 4 corriéndolo solo) y en otro Docker se detuvo a mitad de la corrida. Se repitió todo desde cero hasta la corrida en verde de arriba.
+
+Evidencia: capturas de pantalla de cada caso de CU-14 y CU-15 en `docs/evidencias/cu14-cu15/` y los registros de la corrida final en `docs/evidencias/cu14-cu15/corrida-final/` (`codigos.txt` con el código de salida de cada paso, `tiempos.txt` y la salida de cada suite). La suite de Playwright también regeneró las capturas de `docs/capturas/` y `docs/evidencias/`. Los registros `ejecuciones.jsonl` no se versionan.
 
 ### 12.7 Contenido del seed para revisión pedagógica
 
@@ -2228,6 +2236,5 @@ Con `docker compose up` y la cuenta `demo@pickquest.dev` / `pickquest123` (con 3
 ### 12.9 Pendientes
 
 - La pausa de 3.5 s antes del envío automático de CU-14 y la de CU-15 son constantes del componente; pueden ajustarse según lo que prefieran los testers.
-- **Corrida final completa por repetir** (ver 12.6).
-- El manual de usuario (`docs/manual/`, que no se versiona) ya tiene el texto de los dos retos, pero faltan sus capturas y regenerar el `.docx`: el script de capturas ya incluye CU-14 y CU-15 y hay que correrlo contra una base limpia.
+- El manual de usuario (`docs/manual/`, que no se versiona) ya incluye los dos retos con sus capturas y su `.docx` regenerado.
 - El tablero del memorama es una cuadrícula de 4 columnas fija para 16 cartas; con otro número de pares el diseño se adaptaría, pero no se probó.
