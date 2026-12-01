@@ -2138,7 +2138,7 @@ El resto usa los endpoints comunes: `POST /retos/:retoId/intentos`, `GET /intent
 6. **Ayuda de CU-15 en el servidor.** Prefiere un par distinto del de la carta pendiente para no regalar su pareja; si solo queda ese par, lo revela. Al retomar, la pista no incluye el id del par ni las cartas.
 7. **Ayuda de CU-14 y turno sin decisión descartable.** Si la simulación ya terminó, la ayuda responde 400 (la poción no se consume porque todo es una transacción).
 8. **RN-33 con margen cero.** Si `intentosMaximos ≤ totalPares` (no ocurre con el seed) la eficiencia vale 1 solo si se encontraron todos los pares, en lugar de dividir entre cero.
-9. **Tres estrellas en CU-14.** Con el seed, la mejor partida posible termina con presupuesto 69, tiempo 69 y satisfacción 96, así que el máximo es **93 %** (2 estrellas). Se calibró así para cumplir «todas las recomendadas → promedio de indicadores ≥ 70» sin que fracasar fuera inalcanzable. Si se desea que 3 estrellas sea posible, bastaría subir los efectos de las decisiones recomendadas (es solo contenido, RNF-MA-03).
+9. **Tres estrellas en CU-14.** En la primera versión del seed la mejor partida terminaba con presupuesto 69, tiempo 69 y satisfacción 96 (93 %, 2 estrellas), así que las 3 estrellas de RN-06 eran inalcanzables. Se corrigió subiendo solo los efectos de las decisiones recomendadas: ahora terminan en 100 / 100 / 100 (100 %). Ver 12.10.
 10. **Aprobación y ayuda.** Como en los demás retos, la ayuda no cambia el porcentaje.
 11. **Efecto sobre pruebas anteriores.** CU-14 y CU-15 cierran las fases 1 y 2, así que las suites del Sprint 2 los dan por aprobados sin recompensa (como ya hacían con CU-05 y CU-07) y se actualizaron las pruebas que contaban 2 o 3 retos por fase.
 12. **Seed y datos existentes.** El seed solo agrega los dos retos en las posiciones nuevas (fase 1 orden 3 y fase 2 orden 4): no reordena ni modifica los existentes, así que los IDs, los intentos y las recompensas se conservan. Una fase que un estudiante ya tenía completada pasa a tener un reto pendiente y su estado se recalcula solo (RN-09).
@@ -2171,28 +2171,28 @@ Evidencia: capturas de pantalla de cada caso de CU-14 y CU-15 en `docs/evidencia
 
 | Turno | Evento | Decisión | Calidad | Efecto (P / T / S) |
 |---|---|---|---|---|
-| 1 | La dueña pide una función nueva (WhatsApp a mitad de la iteración) | Registrar el cambio, priorizarlo con la dueña y programarlo para la siguiente iteración | **Recomendada** | +3 / +2 / +8 |
+| 1 | La dueña pide una función nueva (WhatsApp a mitad de la iteración) | Registrar el cambio, priorizarlo con la dueña y programarlo para la siguiente iteración | **Recomendada** | +6 / +6 / +8 |
 | 1 | | Meter la función de inmediato en la iteración actual y reasignar tareas | Aceptable | −6 / −8 / +6 |
 | 1 | | Pedir que espere hasta después de la primera entrega completa | Aceptable | 0 / +2 / −6 |
 | 1 | | Rechazar el cambio porque el alcance ya se acordó | Inadecuada | +2 / +2 / −20 |
-| 2 | La integración con el sistema de cobros es incierta | Hacer una prueba corta de la integración con un caso real y decidir con lo que se descubra | **Recomendada** | +2 / +2 / +6 |
+| 2 | La integración con el sistema de cobros es incierta | Hacer una prueba corta de la integración con un caso real y decidir con lo que se descubra | **Recomendada** | +8 / +6 / +6 |
 | 2 | | Contratar a una persona consultora externa para toda la integración | Aceptable | −12 / +4 / +2 |
 | 2 | | Dejar la integración para el final | Inadecuada | −4 / −14 / −12 |
-| 3 | Recortan el presupuesto 15 % | Revisar con la dueña qué funciones valen más y dejar las menos importantes para versiones futuras | **Recomendada** | −2 / +1 / +4 |
+| 3 | Recortan el presupuesto 15 % | Revisar con la dueña qué funciones valen más y dejar las menos importantes para versiones futuras | **Recomendada** | +6 / +6 / +6 |
 | 3 | | Proponer a la clínica pagar el resto por etapas | Aceptable | −6 / 0 / +1 |
 | 3 | | Quitar funciones por cuenta del equipo sin consultarlo | Aceptable | −3 / +2 / −8 |
 | 3 | | Ahorrar reduciendo pruebas y documentación | Inadecuada | +2 / −6 / −14 |
-| 4 | Renuncia una persona clave | Documentar lo que sabe, repartir lo pendiente y volver a priorizar con ritmo sostenible | **Recomendada** | +1 / −1 / +2 |
+| 4 | Renuncia una persona clave | Documentar lo que sabe, repartir lo pendiente y volver a priorizar con ritmo sostenible | **Recomendada** | +6 / +5 / +4 |
 | 4 | | Contratar un reemplazo y capacitarlo | Aceptable | −10 / −6 / +1 |
 | 4 | | Repartir sus tareas sin revisar el plan y mantener la fecha | Inadecuada | −6 / −16 / −10 |
-| 5 | El cliente no entrega el catálogo acordado | Demostración con datos de ejemplo y fecha límite acordada para el catálogo real | **Recomendada** | +2 / +3 / +6 |
+| 5 | El cliente no entrega el catálogo acordado | Demostración con datos de ejemplo y fecha límite acordada para el catálogo real | **Recomendada** | +7 / +9 / +6 |
 | 5 | | Pasar al equipo a otro módulo mientras llega | Aceptable | −2 / −6 / 0 |
 | 5 | | Detener todo el proyecto hasta que entregue el catálogo | Inadecuada | −8 / −16 / −10 |
-| 6 | Una prueba descubre un error grave antes de la entrega | Corregir, agregar una prueba automática y avisar a la dueña | **Recomendada** | +3 / +2 / +10 |
+| 6 | Una prueba descubre un error grave antes de la entrega | Corregir, agregar una prueba automática y avisar a la dueña | **Recomendada** | +7 / +8 / +10 |
 | 6 | | Corregir y entregar sin agregar pruebas | Aceptable | −2 / −2 / 0 |
 | 6 | | Entregar así y corregir solo si la clínica lo reporta | Inadecuada | +2 / +2 / −22 |
 
-Calibración (comprobada en pruebas unitarias): todas las recomendadas → presupuesto 69, tiempo 69, satisfacción 96 (promedio 78) y 93 % con el modelo adecuado; siempre las inadecuadas → la satisfacción llega a 0 en el turno 5 (FE1).
+Calibración (comprobada en pruebas unitarias; ajustada en 12.10): todas las recomendadas → presupuesto, tiempo y satisfacción en 100 y 100 % con el modelo adecuado (3 estrellas sin ayuda); siempre las inadecuadas → la satisfacción llega a 0 en el turno 5 (FE1).
 
 **CU-15 «Empareja los requerimientos de la biblioteca»** (fase 2, reto 4; 230 XP y 140 QP). Sistema de biblioteca escolar, 8 pares (16 cartas) y 20 intentos.
 
@@ -2215,7 +2215,7 @@ Con `docker compose up` y la cuenta `demo@pickquest.dev` / `pickquest123` (con 3
 
 **CU-14 Simulación por turnos (fase 1, reto 3, después de la línea de tiempo)**
 
-1. *Flujo normal.* Abre el reto: ves el proyecto VetAgenda, tres barras en 60 y «Turno 1 de 6». Elige **Ágil** y pulsa «Comenzar el proyecto». En cada turno elige una decisión: aparece la consecuencia y el cambio de cada indicador (▲ / ▼); pulsa «Continuar». Al terminar el turno 6 se envía solo. Con las recomendadas el resultado es 93 %.
+1. *Flujo normal.* Abre el reto: ves el proyecto VetAgenda, tres barras en 60 y «Turno 1 de 6». Elige **Ágil** y pulsa «Comenzar el proyecto». En cada turno elige una decisión: aparece la consecuencia y el cambio de cada indicador (▲ / ▼); pulsa «Continuar». Al terminar el turno 6 se envía solo. Con las recomendadas el resultado es 100 % (3 estrellas si no usaste ayuda).
 2. *FE1.* En otro intento elige siempre la decisión que parezca peor: en el turno 5 la satisfacción llega a 0, aparece «El proyecto fracasó» y se califica.
 3. *FA2.* Con una poción equipada pulsa «Usar ayuda»: una decisión del turno queda tachada y no se puede elegir.
 4. *FA3.* Decide dos turnos, vuelve al mapa y entra con «Continuar intento»: están el turno, los indicadores y la bitácora.

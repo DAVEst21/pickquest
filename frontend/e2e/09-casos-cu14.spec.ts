@@ -103,18 +103,19 @@ test('CP-ST-01 CU-14 FN: elegir el modelo, decidir los seis turnos viendo la con
     await expect(page.locator('[data-resultado-decision] [data-cambio]')).toHaveCount(3);
     await expect(page.locator('[data-resultado-decision]')).toContainText('▲');
     if (turno === 1) {
-      await expect(indicador('presupuesto')).toHaveText('63 / 100');
+      await expect(indicador('presupuesto')).toHaveText('66 / 100');
       await expect(indicador('satisfaccion')).toHaveText('68 / 100');
       await expect(page.locator('[data-cambio="Satisfacción"]')).toContainText('▲ +8');
     }
     if (turno < 6) await page.locator('#btn-continuar').click();
   }
-  // paso 7 y 8: al terminar la simulación se envía sola y se muestra la calificación (RN-32: 93 %)
+  // paso 7 y 8: al terminar la simulación se envía sola y se muestra la calificación (RN-32: 100 %, 3 estrellas por RN-06)
   await esperarResultado(page);
-  await expect(page.locator('#resultado-porcentaje')).toHaveText('93%');
-  await expect(page.locator('[data-indicadores-finales]')).toContainText('69');
+  await expect(page.locator('#resultado-porcentaje')).toHaveText('100%');
+  await expect(page.getByLabel('3 de 3 estrellas').first()).toBeVisible();
+  await expect(page.locator('[data-indicadores-finales]')).toHaveText('Presupuesto 100, tiempo 100 y satisfacción 100 (de 100).');
   await expect(page.locator('[data-modelo]')).toContainText('Lo elegiste');
-  observado = 'Seis turnos con el modelo adecuado y las decisiones recomendadas: 93 %, aprobado; el envío fue automático y el resultado trae los indicadores finales.';
+  observado = 'Seis turnos con el modelo adecuado y las decisiones recomendadas: 100 %, aprobado con 3 estrellas; el envío fue automático y el resultado trae los indicadores finales.';
 });
 
 test('CP-ST-02 CU-14 FE1: un indicador llega a cero, el proyecto fracasa, avisa, termina la simulación y se califica', async () => {

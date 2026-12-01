@@ -119,13 +119,13 @@ describe('CU-14: simulación de proyecto por turnos (e2e)', () => {
       if (res.body.siguienteTurno) expect(res.body.siguienteTurno.numero).toBe(turno + 1);
       anterior = res.body.indicadores;
     }
-    expect(anterior).toEqual({ presupuesto: 69, tiempo: 69, satisfaccion: 96 });
+    expect(anterior).toEqual({ presupuesto: 100, tiempo: 100, satisfaccion: 100 });
 
     const res = await enviar(e, base).expect(200);
-    // 20 (modelo) + 50 (todas recomendadas) + 30·(69+69+96)/300 = 23.4 → 93
-    expect(res.body.resultado.porcentaje).toBe(93);
+    // 20 (modelo) + 50 (todas recomendadas) + 30·(100+100+100)/300 = 30 → 100
+    expect(res.body.resultado.porcentaje).toBe(100);
     expect(res.body.resultado.aprobado).toBe(true);
-    expect(res.body.resultado.calificacionEstrellas).toBe(2);
+    expect(res.body.resultado.calificacionEstrellas).toBe(3);
     expect(res.body.resultado.xpGanado).toBe(240);
     expect(res.body.retroalimentacion.referenciaCompleta).toBe(true);
   });
@@ -268,8 +268,8 @@ describe('CU-14: simulación de proyecto por turnos (e2e)', () => {
       evento: { titulo: eventos[0].titulo, descripcion: eventos[0].descripcion },
       decision: d1.texto,
       consecuencia: d1.consecuencia,
-      indicadores: { presupuesto: 63, tiempo: 62, satisfaccion: 68 },
-      cambio: { presupuesto: 3, tiempo: 2, satisfaccion: 8 },
+      indicadores: { presupuesto: 66, tiempo: 66, satisfaccion: 68 },
+      cambio: { presupuesto: 6, tiempo: 6, satisfaccion: 8 },
     });
     expect(bitacora[1].decision).toBe(d2.texto);
     expect(bitacora[1].indicadores).toEqual(r2.body.indicadores);

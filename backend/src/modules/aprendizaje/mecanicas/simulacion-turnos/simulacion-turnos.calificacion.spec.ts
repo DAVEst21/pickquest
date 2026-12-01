@@ -152,13 +152,13 @@ describe('CU-14: contenido del seed (calibración y estructura)', () => {
     }
   });
 
-  it('jugar todas las recomendadas termina con un promedio de indicadores ≥ 70', () => {
+  it('jugar todas las recomendadas termina con los tres indicadores en 100', () => {
     let actual = ind(SIMULACION_TURNOS.presupuestoInicial, SIMULACION_TURNOS.tiempoInicial, SIMULACION_TURNOS.satisfaccionInicial);
     for (const e of eventos) {
       actual = aplicarDeltas(actual, e.decisiones.find((d) => d.calidad === 'RECOMENDADA')!);
       expect(proyectoFracasado(actual)).toBe(false);
     }
-    expect((actual.presupuesto + actual.tiempo + actual.satisfaccion) / 3).toBeGreaterThanOrEqual(70);
+    expect(actual).toEqual(ind(100, 100, 100));
   });
 
   it('elegir siempre las inadecuadas lleva un indicador a 0 antes del turno 6', () => {
@@ -173,7 +173,7 @@ describe('CU-14: contenido del seed (calibración y estructura)', () => {
     expect(turnoDelFracaso!).toBeLessThan(6);
   });
 
-  it('la jugada perfecta obtiene 100 de las decisiones y supera el 80 % de aprobación', () => {
+  it('la jugada perfecta obtiene 100 % (3 estrellas sin ayuda, RN-06)', () => {
     const calidades = eventos.map(() => 'RECOMENDADA' as Calidad);
     const finales = eventos.reduce(
       (acc, e) => aplicarDeltas(acc, e.decisiones.find((d) => d.calidad === 'RECOMENDADA')!),
@@ -185,7 +185,7 @@ describe('CU-14: contenido del seed (calibración y estructura)', () => {
       calidades,
       finales,
     });
-    expect(p).toBeGreaterThanOrEqual(80);
+    expect(p).toBe(100);
   });
 });
 

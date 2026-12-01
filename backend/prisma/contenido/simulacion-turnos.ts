@@ -8,7 +8,8 @@ import { SimulacionSeed } from './tipos';
  * pruebas cortas → modelo adecuado: ÁGIL.
  *
  * 6 turnos, indicadores iniciales de 60. Calibración (verificada en simulacion-turnos.calificacion.spec.ts):
- *  - jugar todas las decisiones recomendadas termina con presupuesto 69, tiempo 69 y satisfacción 96 (promedio 78);
+ *  - jugar todas las decisiones recomendadas termina con presupuesto, tiempo y satisfacción en 100: con el modelo adecuado
+ *    da 100 % y, sin ayuda, 3 estrellas (RN-06);
  *  - elegir siempre las inadecuadas lleva la satisfacción a 0 en el turno 5 (FE1).
  * Cada turno tiene exactamente 1 decisión RECOMENDADA, al menos 1 INADECUADA y el resto ACEPTABLES.
  */
@@ -41,8 +42,8 @@ export const SIMULACION_TURNOS: SimulacionSeed = {
           calidad: 'RECOMENDADA',
           explicacion:
             'En un proyecto ágil los cambios son bienvenidos, pero se ordenan: se registran, se priorizan con el cliente y entran en la siguiente iteración sin romper lo que ya está en marcha.',
-          deltaPresupuesto: 3,
-          deltaTiempo: 2,
+          deltaPresupuesto: 6,
+          deltaTiempo: 6,
           deltaSatisfaccion: 8,
         },
         {
@@ -84,8 +85,8 @@ export const SIMULACION_TURNOS: SimulacionSeed = {
           consecuencia: 'En dos días el equipo descubre las limitaciones del proveedor y planea con datos en lugar de suposiciones.',
           calidad: 'RECOMENDADA',
           explicacion: 'Un prototipo corto reduce el riesgo técnico pronto y barato: se aprende antes de comprometer el plan.',
-          deltaPresupuesto: 2,
-          deltaTiempo: 2,
+          deltaPresupuesto: 8,
+          deltaTiempo: 6,
           deltaSatisfaccion: 6,
         },
         {
@@ -118,9 +119,9 @@ export const SIMULACION_TURNOS: SimulacionSeed = {
           consecuencia: 'La dueña participa en la decisión, el recorte se absorbe con lo menos valioso y el equipo conserva lo esencial.',
           calidad: 'RECOMENDADA',
           explicacion: 'Cuando el recurso baja, se recorta alcance por valor para el cliente, no calidad ni transparencia.',
-          deltaPresupuesto: -2,
-          deltaTiempo: 1,
-          deltaSatisfaccion: 4,
+          deltaPresupuesto: 6,
+          deltaTiempo: 6,
+          deltaSatisfaccion: 6,
         },
         {
           texto: 'Proponer a la clínica pagar el resto por etapas, conforme se entreguen las versiones.',
@@ -161,9 +162,9 @@ export const SIMULACION_TURNOS: SimulacionSeed = {
           consecuencia: 'El conocimiento se conserva, el equipo ajusta su plan y el ritmo de entregas casi no se afecta.',
           calidad: 'RECOMENDADA',
           explicacion: 'Documentar, repartir y volver a priorizar protege el conocimiento y mantiene un ritmo realista sin sobrecargar al equipo.',
-          deltaPresupuesto: 1,
-          deltaTiempo: -1,
-          deltaSatisfaccion: 2,
+          deltaPresupuesto: 6,
+          deltaTiempo: 5,
+          deltaSatisfaccion: 4,
         },
         {
           texto: 'Contratar a una persona de reemplazo y dedicar tiempo a capacitarla.',
@@ -195,8 +196,8 @@ export const SIMULACION_TURNOS: SimulacionSeed = {
           consecuencia: 'La demostración se hace a tiempo, la dueña ve avances y entiende qué necesita entregar y cuándo.',
           calidad: 'RECOMENDADA',
           explicacion: 'Avanzar con supuestos explícitos y pedir un compromiso con fecha mantiene el ritmo sin culpar al cliente.',
-          deltaPresupuesto: 2,
-          deltaTiempo: 3,
+          deltaPresupuesto: 7,
+          deltaTiempo: 9,
           deltaSatisfaccion: 6,
         },
         {
@@ -229,8 +230,8 @@ export const SIMULACION_TURNOS: SimulacionSeed = {
           consecuencia: 'El error se corrige, no vuelve a aparecer y la dueña aprecia la transparencia del equipo.',
           calidad: 'RECOMENDADA',
           explicacion: 'Corregir, prevenir con una prueba automática y comunicar con transparencia protege la calidad y la confianza.',
-          deltaPresupuesto: 3,
-          deltaTiempo: 2,
+          deltaPresupuesto: 7,
+          deltaTiempo: 8,
           deltaSatisfaccion: 10,
         },
         {
