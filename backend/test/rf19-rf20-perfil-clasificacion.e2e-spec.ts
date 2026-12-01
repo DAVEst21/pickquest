@@ -64,9 +64,9 @@ describe('RF-19 perfil y RF-20 clasificación (e2e)', () => {
     const res = (await perfil(e).expect(200)).body;
     const total = retos.filter((x) => x.fase.orden === 1).reduce((s, r) => s + r.recompensaXp, 0);
     expect(res.xpTotal).toBe(total);
-    // CU-07 y CU-08 al 100 % (3 estrellas cada uno) y CU-14 con 93 % (2 estrellas): 8 de 9; el promedio 2.67 se redondea a 3
-    expect(res.estrellasPorFase[0]).toMatchObject({ retosAprobados: 3, totalRetos: 3, estrellas: 8, calificacionEstrellasFase: 3 });
-    expect(res.estrellasTotales).toBe(8);
+    // CU-07, CU-08 y CU-14 al 100 % (3 estrellas cada uno): 9 de 9
+    expect(res.estrellasPorFase[0]).toMatchObject({ retosAprobados: 3, totalRetos: 3, estrellas: 9, calificacionEstrellasFase: 3 });
+    expect(res.estrellasTotales).toBe(9);
     expect(res.nivel).toBe(Math.floor(total / 500) + 1);
   });
 
