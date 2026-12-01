@@ -2039,7 +2039,11 @@ Rama `feature/cu14-cu15`, creada desde `feature/sprint3-casos-faltantes`. Sin pu
 | README | `b227461` | Tabla de retos y suites de navegador |
 | 4. Documentación | `f48bb48` | Esta sección y las capturas de evidencia |
 | Ajuste de pruebas | `4a884bb` | La preparación de `05-casos-cu02` da por aprobado CU-14 (nuevo reto 3 de la fase 1); se quita una función sin uso del spec de CU-15 |
-| Cierre | (el commit que agrega la corrida final) | Resultados de la corrida final, sus registros y las capturas regeneradas |
+| Cierre | `6300430` | Resultados de la corrida final, sus registros y las capturas regeneradas |
+| Ajuste 1: tres estrellas en CU-14 | `f17f8cb`, `fc025be` | Efectos de las decisiones recomendadas y pruebas que dependían de ellos (ver 12.10) |
+| Ajuste 2: rival_demo | `f6697e9` | El seed completa la fase 1 de un rival_demo que ya existía (ver 12.10) |
+| Ajuste de prueba | `59f7e00` | CP-MM-05 con 300 s (ver 12.11) |
+| Ajuste 3: publicación | (el commit que agrega 12.10 y 12.11) | Comandos para Vercel y Neon, y resultados de la corrida con los ajustes |
 
 ### 12.2 Cumplimiento del anexo A
 
@@ -2238,3 +2242,74 @@ Con `docker compose up` y la cuenta `demo@pickquest.dev` / `pickquest123` (con 3
 - La pausa de 3.5 s antes del envío automático de CU-14 y la de CU-15 son constantes del componente; pueden ajustarse según lo que prefieran los testers.
 - El manual de usuario (`docs/manual/`, que no se versiona) ya incluye los dos retos con sus capturas y su `.docx` regenerado.
 - El tablero del memorama es una cuadrícula de 4 columnas fija para 16 cartas; con otro número de pares el diseño se adaptaría, pero no se probó.
+
+### 12.10 Ajustes antes del cierre: tres estrellas en CU-14, rival_demo y publicación
+
+**1. Tres estrellas alcanzables en CU-14 (RN-06, RN-32).** Con el seed original la mejor partida terminaba en 69 / 69 / 96 (93 %, 2 estrellas), así que las 3 estrellas eran inalcanzables. Solo se cambiaron los efectos de las seis decisiones recomendadas (tabla de 12.7): cada indicador sube 40 puntos en total y el camino recomendado termina en **100 / 100 / 100**, es decir 100 % con el modelo adecuado (3 estrellas sin ayuda; 2 con ayuda, por RN-04). Las decisiones aceptables e inadecuadas no cambiaron: elegir siempre las inadecuadas sigue llevando la satisfacción a 0 en el turno 5. Pruebas actualizadas: la calibración unitaria (ahora exige 100 / 100 / 100 y 100 %), el flujo normal e2e de CU-14 (100 %, 3 estrellas, bitácora del turno 1 en 66 / 66 / 68), CP-ST-01 (100 %, 3 estrellas e indicadores finales en 100) y dos e2e que usaban el máximo anterior: el dominio del tema de CU-09 (98 → 100) y las estrellas de la fase 1 en el perfil RF-19 (8 → 9 de 9). Commits `f17f8cb` y `fc025be`.
+
+El seed no reescribe el contenido de un reto que ya tiene intentos. En una base donde alguien ya jugó CU-14, los efectos nuevos no se aplican; en Neon todavía no hay intentos de CU-14, así que el seed crea el reto ya con los valores nuevos.
+
+**2. Efecto de agregar CU-14 a la fase 1 sobre quien ya la tenía completa (RN-01, RN-09).** El estado de una fase se calcula en cada consulta a partir de los retos aprobados; no se guarda. Un estudiante que tenía la fase 1 completa con 2 retos ahora tiene 2 de 3: la fase 1 vuelve a «en progreso» y las fases 2 y 3 quedan bloqueadas hasta que apruebe CU-14 (lo mismo que ya pasó al agregar CU-07). Comprobado en la base local:
+
+| Cuenta | Antes del ajuste | Después del ajuste |
+|---|---|---|
+| `rival_demo` | Fase 1 en progreso (2 / 3), fases 2 y 3 bloqueadas aunque tenía un reto de la fase 2 aprobado | Fase 1 completada (3 / 3), fase 2 en progreso, fase 3 bloqueada |
+| `aventurero_demo` | Sin intentos (empieza como estudiante nuevo); no le afecta | Igual |
+
+Los duelos entre `aventurero_demo` y `rival_demo` siguieron funcionando: su tema en común es «Ciclo de vida del software», igual que antes, porque el demo empieza sin progreso. En una base nueva no había problema: el seed ya le daba a `rival_demo` todos los retos de la fase 1, incluido CU-14. El problema solo aparecía en bases que ya existían (la local y Neon), porque el seed solo creaba a `rival_demo` la primera vez.
+
+Se eligió ajustar solo el seed de la cuenta demo: si `rival_demo` ya existe, `completarFase1DelRival` le agrega un intento aprobado (100 %, 3 estrellas) en cada reto de la fase 1 que le falte, con su XP, su QP y su nivel. Es idempotente (la segunda ejecución no cambia nada) y corre después de cargar el contenido de los retos. Los estudiantes reales no se tocan: recuperan la fase 2 al aprobar CU-14. Se descartaron una regla de «fase ya completada antes» en el código (cambia RN-01 para todos) y una migración que diera CU-14 por aprobado a estudiantes reales (inventa calificaciones). Commit `f6697e9`.
+
+**3. Publicación en Vercel y Neon.** Ver [docs/DESPLIEGUE_VERCEL_NEON.md](docs/DESPLIEGUE_VERCEL_NEON.md). Producción se publica desde `main` (los dos proyectos de Vercel se reconstruyen solos) y las migraciones y el seed de Neon se aplican a mano. El orden importa:
+
+1. **Migración, antes del código.** `20261124162323_cu14_cu15_simulacion_memorama` solo agrega tablas, columnas y valores de enum, así que la API anterior sigue funcionando con ella.
+2. **Código.** Se publica después de la migración.
+3. **Seed, después del código.** El seed crea los retos con las mecánicas nuevas, y la API anterior no conoce esos valores.
+
+Conviene probar los pasos 1 y 3 primero en la rama `preview` de Neon. Ninguna variable de entorno cambia.
+
+Comandos (PowerShell, desde la raíz del repositorio, con Docker abierto). Las URLs de Neon se escriben cuando las pide `Read-Host`, así no quedan en el historial ni en los argumentos. El contenedor del backend local ya trae Prisma y `ts-node`, y `-e` le pasa las variables de la sesión en lugar de las de Compose:
+
+```powershell
+# 1. Subir la rama y abrir el PR hacia develop (en GitHub): feature/cu14-cu15 -> develop
+git push -u origin feature/cu14-cu15
+
+# 2. Neon: primero en la rama preview y después en production (mismos comandos, otras URLs)
+$env:DATABASE_URL = Read-Host "DATABASE_URL de Neon (host -pooler)"
+$env:DIRECT_URL   = Read-Host "DIRECT_URL de Neon (host directo)"
+docker compose run --rm --no-deps -e DATABASE_URL -e DIRECT_URL backend npx prisma migrate status
+#    debe listar como pendiente solo 20261124162323_cu14_cu15_simulacion_memorama
+docker compose run --rm --no-deps -e DATABASE_URL -e DIRECT_URL backend npx prisma migrate deploy
+
+# 3. Publicar el código: en GitHub, PR develop -> main y merge. Vercel reconstruye pickquest-api y pickquest-web
+#    desde main; esperar a que los dos despliegues queden en Ready.
+
+# 4. Seed en Neon production (crea CU-14 y CU-15 y completa la fase 1 de rival_demo si ya existe)
+docker compose run --rm --no-deps -e DATABASE_URL -e DIRECT_URL backend sh -c "npx prisma generate && npx prisma db seed"
+Remove-Item Env:DATABASE_URL, Env:DIRECT_URL
+
+# 5. Sincronizar develop con main (main tiene un merge que develop no tiene)
+git fetch origin
+git switch -c develop --track origin/develop
+git merge origin/main
+git push origin develop
+```
+
+### 12.11 Resultados de la corrida con los ajustes
+
+Corrida completa desde cero el 1 de diciembre de 2026 (11:04 a 12:14), en un proyecto de Compose aparte (`pq_f`) con base nueva, migraciones y seed al arrancar. Incluye los commits `f17f8cb`, `f6697e9`, `fc025be` y `59f7e00`.
+
+| Suite | Resultado |
+|---|---|
+| Unitarias del backend | **332 de 332**, 29 archivos |
+| e2e del backend (`--runInBand`) | **273 de 273**, 17 archivos |
+| `npm run build` del backend y del frontend | Correctos |
+| Lint del frontend | 0 advertencias y 0 errores |
+| Playwright, suite completa 01 a 10 | **96 de 96** en 1.0 h; CP-ST-01 ya comprueba 100 % y 3 estrellas |
+
+Antes de esta corrida hubo dos que no se dieron por buenas:
+
+- La primera encontró 2 fallas en las e2e del backend: CU-09 y RF-19 esperaban el máximo anterior de CU-14. Se corrigieron (`fc025be`). Su suite de Playwright no terminó, porque el equipo entró en suspensión a mitad de la corrida.
+- La segunda (con el equipo despierto durante toda la corrida) pasó unitarias, e2e, builds y lint, pero CP-MM-05 superó el límite de 180 s en Playwright (95 de 96). La traza mostró que no era una falla de la aplicación: cada carga completa de página tardaba de 40 a 60 s en el servidor de desarrollo de Vite en Docker sobre Windows, y CP-MM-05 hace cuatro (en la corrida en verde anterior ya tardaba 2.5 min). Se le dieron 300 s (`59f7e00`) y se repitió todo desde cero.
+
+Registros de la corrida en verde en `docs/evidencias/cu14-cu15/corrida-ajustes/`. Las capturas de `docs/capturas/` y `docs/evidencias/` son las que regeneró esta corrida. Las capturas del manual de usuario se regeneraron después sobre una base limpia.
