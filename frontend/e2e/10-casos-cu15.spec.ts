@@ -148,6 +148,9 @@ test('CP-MM-04 CU-15 FA2: la ayuda muestra unos segundos las dos cartas de un pa
 });
 
 test('CP-MM-05 CU-15 FA3: salir y volver conserva el tablero, los pares encontrados, los intentos y la carta pendiente', async () => {
+  // Es el caso con más cargas completas de página (entrar, tablón, mapa y tablón otra vez). Con el servidor de
+  // desarrollo de Vite en Docker sobre Windows cada carga tarda de 40 a 60 s, así que 180 s no alcanzan siempre.
+  test.setTimeout(300_000);
   const { pares: posiciones, cartas } = await tablero(intentoActual());
   const [a, b] = posiciones[0];
   await carta(a).click();
