@@ -88,7 +88,10 @@ export const RetoSimulacionTurnos: React.FC<Props> = ({
   const enviado = useRef(false);
   const decidioAqui = useRef(false);
 
-  const descartadaId = pista?.tipo === 'DECISION_DESCARTADA' ? pista.decisionId : null;
+  const decisionDeLaPistaId = pista?.tipo === 'DECISION_DESCARTADA' ? pista.decisionId : null;
+  const descartadaDelTurno = estado.turnoActual?.decisiones.find(
+    (decision) => decision.descartada || decision.id === decisionDeLaPistaId,
+  );
   const turnosPendientes = estado.totalTurnos - estado.turnosJugados;
 
   useEffect(() => {
@@ -333,7 +336,7 @@ export const RetoSimulacionTurnos: React.FC<Props> = ({
           <h3 className="font-title-md text-title-md text-on-surface font-bold mt-space-sm">¿Qué decides?</h3>
           <ul className="flex flex-col gap-space-xs">
             {estado.turnoActual.decisiones.map((d) => {
-              const descartada = d.descartada || d.id === descartadaId;
+              const descartada = d.id === descartadaDelTurno?.id;
               return (
                 <li key={d.id}>
                   <button
@@ -366,7 +369,7 @@ export const RetoSimulacionTurnos: React.FC<Props> = ({
               {aviso}
             </p>
           )}
-          {pista?.tipo === 'DECISION_DESCARTADA' && (
+          {descartadaDelTurno && (
             <p className="font-body-sm text-body-sm text-tertiary" role="note" data-pista="decision">
               <strong>Pista:</strong> la ayuda descartó una decisión inadecuada de ese turno.
             </p>

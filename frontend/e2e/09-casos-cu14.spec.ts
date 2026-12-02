@@ -156,8 +156,18 @@ test('CP-ST-03 CU-14 FA2: la ayuda descarta una decisión inadecuada del turno a
 test('CP-ST-04 CU-14 FA3: salir y volver conserva el turno, los indicadores, la bitácora y la ayuda', async () => {
   await comenzar();
   await page.locator('[data-objeto-id]').first().click();
-  await expect(page.locator('[data-pista=decision]')).toBeVisible();
+  const pista = page.locator('[data-pista=decision]');
+  const descartadas = page.locator('[data-decision-id][aria-disabled=true]');
+  await expect(pista).toBeVisible();
+
+  await page.reload();
+  await expect(pista).toBeVisible();
+  await expect(descartadas).toHaveCount(1);
+
   await decidir(deTurno(1, 'RECOMENDADA'));
+  await expect(page.locator('#turno-actual')).toHaveText('Turno 2 de 6');
+  await expect(pista).toHaveCount(0);
+  await expect(descartadas).toHaveCount(0);
   await decidir(deTurno(2, 'ACEPTABLE'));
   await expect(page.locator('#turno-actual')).toHaveText('Turno 3 de 6');
   const presupuesto = await indicador('presupuesto').innerText();
@@ -172,6 +182,7 @@ test('CP-ST-04 CU-14 FA3: salir y volver conserva el turno, los indicadores, la 
   await expect(indicador('presupuesto')).toHaveText(presupuesto);
   await expect(indicador('tiempo')).toHaveText(tiempo);
   await expect(indicador('satisfaccion')).toHaveText(satisfaccion);
+  await expect(pista).toHaveCount(0);
   await expect(page.locator('[data-objeto-id]').first()).toBeDisabled(); // la ayuda ya se usó
   await page.locator('#btn-bitacora').click();
   await expect(page.locator('[data-bitacora-turno]')).toHaveCount(2);
