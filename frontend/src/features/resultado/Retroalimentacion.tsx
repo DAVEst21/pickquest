@@ -1,4 +1,4 @@
-import type { RetroEscenario, RetroExpediente, RetroHistorias } from '../../types';
+import type { RetroEscenario, RetroExpediente, RetroHistorias, RetroMemorama, RetroSimulacion } from '../../types';
 import { NOMBRE_MODELO } from '../reto/expediente/modelos';
 import { ETIQUETA_PIEZA } from '../reto/historias/etiquetas';
 import React from 'react';
@@ -489,6 +489,109 @@ const Historias: React.FC<{ r: RetroHistorias }> = ({ r }) => (
   </div>
 );
 
+const CALIDAD: Record<string, string> = { RECOMENDADA: 'era la recomendada', ACEPTABLE: 'fue aceptable', INADECUADA: 'fue inadecuada' };
+
+const Simulacion: React.FC<{ r: RetroSimulacion }> = ({ r }) => (
+  <div className="flex flex-col gap-space-md" data-retro="simulacion">
+    <Tarjeta titulo="Estado final del proyecto" icono="monitoring">
+      <p className="font-body-md text-body-md text-on-surface" data-indicadores-finales>
+        Presupuesto <strong>{r.indicadores.presupuesto}</strong>, tiempo <strong>{r.indicadores.tiempo}</strong> y satisfacción{' '}
+        <strong>{r.indicadores.satisfaccion}</strong> (de 100).
+      </p>
+      {r.fracasado ? (
+        <p className="font-body-md text-body-md text-error mt-space-sm" data-fracaso>
+          <Marca ok={false} /> El proyecto fracasó: un indicador llegó a 0 en el turno {r.turnosJugados} de {r.totalTurnos}; los turnos restantes cuentan como decisiones inadecuadas.
+        </p>
+      ) : (
+        <p className="font-body-md text-body-md text-tertiary mt-space-sm">
+          <Marca ok /> Completaste los {r.totalTurnos} turnos del proyecto.
+        </p>
+      )}
+      <p className="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">
+        Modelo que elegiste: <strong>{r.modeloElegido ? NOMBRE_MODELO[r.modeloElegido] : 'ninguno'}</strong>.
+      </p>
+    </Tarjeta>
+    <Tarjeta titulo="Decisiones inadecuadas" icono="rule">
+      {r.turnosInadecuados.length === 0 ? (
+        <Vacio>Ninguna decisión fue inadecuada.</Vacio>
+      ) : (
+        <ul className="space-y-space-sm">
+          {r.turnosInadecuados.map((t) => (
+            <li key={t.turno} data-turno-inadecuado={t.turno}>
+              <Marca ok={false} /> <strong>Turno {t.turno}</strong> ({t.evento}): {t.decision}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Tarjeta>
+    {r.modeloAdecuado && (
+      <Tarjeta titulo="Modelo de referencia" icono="account_tree">
+        <p className="font-body-md text-body-md text-on-surface" data-modelo>
+          <Marca ok={!!r.modeloAcertado} /> El modelo adecuado era <strong>{NOMBRE_MODELO[r.modeloAdecuado]}</strong>.{' '}
+          {r.modeloAcertado ? 'Lo elegiste.' : 'No lo elegiste.'}
+        </p>
+        <p className="font-body-md text-body-md text-tertiary mt-space-sm" data-modelo-referencia>
+          {r.explicacionModelo}
+        </p>
+      </Tarjeta>
+    )}
+    {r.decisionesRecomendadas && (
+      <Tarjeta titulo="Decisiones recomendadas" icono="menu_book">
+        <ol className="space-y-space-md" data-decisiones-referencia>
+          {r.decisionesRecomendadas.map((d) => (
+            <li key={d.turno}>
+              <strong>Turno {d.turno}: {d.evento}</strong>
+              <p className="font-body-md text-body-md text-tertiary">Recomendada: {d.recomendada}</p>
+              <p className="font-body-sm text-body-sm text-on-surface-variant">{d.explicacion}</p>
+              {d.tuDecision ? (
+                <p className="font-body-sm text-body-sm text-on-surface">
+                  Tu decisión: {d.tuDecision} ({d.tuCalidad ? CALIDAD[d.tuCalidad] : ''}).
+                </p>
+              ) : (
+                <p className="font-body-sm text-body-sm text-on-surface-variant">No llegaste a este turno.</p>
+              )}
+            </li>
+          ))}
+        </ol>
+      </Tarjeta>
+    )}
+  </div>
+);
+
+const Memorama: React.FC<{ r: RetroMemorama }> = ({ r }) => (
+  <div className="flex flex-col gap-space-md" data-retro="memorama">
+    <Tarjeta titulo="Pares encontrados" icono="grid_view">
+      <p className="font-body-md text-body-md text-on-surface" data-pares-resumen>
+        <Marca ok={r.paresFaltantes === 0} /> Encontraste {r.paresEncontrados} de {r.totalPares} pares y faltaron {r.paresFaltantes}. Usaste{' '}
+        {r.intentosUsados} de {r.intentosMaximos} intentos.
+      </p>
+      {r.encontrados.length > 0 && (
+        <ul className="space-y-space-sm mt-space-sm" data-pares-encontrados>
+          {r.encontrados.map((p, i) => (
+            <li key={i} className="bg-surface-container-high rounded-lg p-space-sm">
+              <p className="font-body-sm text-body-sm text-on-surface"><strong>Requerimiento:</strong> {p.requerimiento}</p>
+              <p className="font-body-sm text-body-sm text-on-surface-variant"><strong>Criterio:</strong> {p.criterio}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Tarjeta>
+    {r.noEncontrados && r.noEncontrados.length > 0 && (
+      <Tarjeta titulo="Pares que no encontraste" icono="menu_book">
+        <ul className="space-y-space-md" data-pares-referencia>
+          {r.noEncontrados.map((p, i) => (
+            <li key={i}>
+              <p className="font-body-md text-body-md text-on-surface"><strong>Requerimiento:</strong> {p.requerimiento}</p>
+              <p className="font-body-md text-body-md text-tertiary"><strong>Criterio:</strong> {p.criterio}</p>
+              <p className="font-body-sm text-body-sm text-on-surface-variant">{p.explicacion}</p>
+            </li>
+          ))}
+        </ul>
+      </Tarjeta>
+    )}
+  </div>
+);
+
 export const Retroalimentacion: React.FC<{ retro: RetroTipo }> = ({ retro }) => {
   const detalle = (() => {
     switch (retro.mecanica) {
@@ -508,6 +611,10 @@ export const Retroalimentacion: React.FC<{ retro: RetroTipo }> = ({ retro }) => 
         return <Presupuesto r={retro} />;
       case 'DIALOGO_STAKEHOLDER':
         return <Dialogo r={retro} />;
+      case 'SIMULACION_TURNOS':
+        return <Simulacion r={retro} />;
+      case 'MEMORAMA':
+        return <Memorama r={retro} />;
     }
   })();
   return (

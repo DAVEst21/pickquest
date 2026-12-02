@@ -1,0 +1,23 @@
+PASS test/sprint2-aprendizaje.e2e-spec.ts (63.871 s)
+PASS test/cu13-duelos.e2e-spec.ts (27.098 s)
+PASS test/cu11-reto-diario.e2e-spec.ts (16.657 s)
+PASS test/cu14-simulacion.e2e-spec.ts (20.723 s)
+PASS test/cu15-memorama.e2e-spec.ts (67.609 s)
+PASS test/cu10-plan.e2e-spec.ts (9.086 s)
+PASS test/cu09-estudio.e2e-spec.ts (11.932 s)
+PASS test/rf19-rf20-perfil-clasificacion.e2e-spec.ts (7.893 s)
+PASS test/orden-opciones.e2e-spec.ts (17.552 s)
+PASS test/cu07-expediente.e2e-spec.ts (6.066 s)
+PASS test/cu05-escenarios.e2e-spec.ts (38.924 s)
+PASS test/cu12-tienda.e2e-spec.ts (5.408 s)
+PASS test/cu02-historias.e2e-spec.ts (16.216 s)
+PASS test/sprint3-comunes.e2e-spec.ts (12.129 s)
+PASS test/auth.e2e-spec.ts
+PASS test/swagger.e2e-spec.ts
+PASS test/app.e2e-spec.ts
+
+Test Suites: 17 passed, 17 total
+Tests:       273 passed, 273 total
+Snapshots:   0 total
+Time:        327.797 s
+Ran all test suites.

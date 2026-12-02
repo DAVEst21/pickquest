@@ -40,6 +40,8 @@ export const MECANICA: Record<Mecanica, { nombre: string; icono: string; caso: s
   REPARTO_PRESUPUESTO: { nombre: 'Reparto de presupuesto', icono: 'tune', caso: 'CU-06' },
   EXPEDIENTE_PROYECTO: { nombre: 'Expediente de proyecto', icono: 'folder_open', caso: 'CU-07' },
   LINEA_TIEMPO: { nombre: 'Línea de tiempo', icono: 'timeline', caso: 'CU-08' },
+  SIMULACION_TURNOS: { nombre: 'Simulación de proyecto', icono: 'sports_esports', caso: 'CU-14' },
+  MEMORAMA: { nombre: 'Memorama', icono: 'grid_view', caso: 'CU-15' },
 };
 
 export function iconoFase(fase: Pick<Fase, 'tema'>): string {

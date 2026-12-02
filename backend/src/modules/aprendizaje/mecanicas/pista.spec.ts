@@ -6,6 +6,7 @@ describe('Persistencia relacional de la pista de la ayuda', () => {
     { tipo: 'OPCION_DIALOGO', opcionId: 7 },
     { tipo: 'PANTALLA', pantallaId: 3 },
     { tipo: 'DEPENDENCIA', bloqueId: 4, requiereId: 2 },
+    { tipo: 'DECISION_DESCARTADA', decisionId: 12 },
   ];
 
   it.each(pistas)('una pista %j se guarda en columnas y se reconstruye igual', (pista) => {
@@ -20,9 +21,23 @@ describe('Persistencia relacional de la pista de la ayuda', () => {
       pantallaId: null,
       atributoEscenarioId: null,
       documentoId: null,
+      decisionId: null,
+      parId: null,
       bloqueId: 4,
       requiereId: 2,
     });
+  });
+
+  it('CU-14: la decisión descartada se guarda en decisionId y se reconstruye', () => {
+    const columnas = pistaAColumnas({ tipo: 'DECISION_DESCARTADA', decisionId: 12, turno: 3 });
+    expect(columnas).toMatchObject({ tipoPista: 'DECISION_DESCARTADA', decisionId: 12, parId: null });
+    expect(columnasAPista(columnas)).toEqual({ tipo: 'DECISION_DESCARTADA', decisionId: 12 });
+  });
+
+  it('CU-15: el par revelado se guarda en parId, pero al retomar solo se recuerda el tipo (sin el id del par ni las cartas)', () => {
+    const columnas = pistaAColumnas({ tipo: 'PAR_REVELADO', parId: 5, cartas: [{ posicion: 1, lado: 'CRITERIO', texto: 'x' }] });
+    expect(columnas).toMatchObject({ tipoPista: 'PAR_REVELADO', parId: 5, decisionId: null });
+    expect(columnasAPista(columnas)).toEqual({ tipo: 'PAR_REVELADO' });
   });
 
   it('la columna de una tarjeta y el mínimo de una restricción se obtienen del contenido, no se duplican', () => {

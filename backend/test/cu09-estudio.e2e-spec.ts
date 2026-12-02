@@ -300,7 +300,8 @@ describe('CU-09: repaso con tarjetas (e2e)', () => {
     await aprobarFases(app, prisma, e, 1); // retos de la fase 1 al 100 %
     const sesion = (await iniciar(e, fase(1).id).expect(201)).body;
     const final = await terminarSesion(e, sesion);
-    expect(final.resumen.dominio).toBe(100); // sin diagnóstico: el promedio de los retos
+    // sin diagnóstico: el promedio de los retos de la fase 1 (CU-07, CU-08 y CU-14 al 100 % → 100)
+    expect(final.resumen.dominio).toBe(100);
     const guardado = await prisma.dominioTema.findUniqueOrThrow({
       where: { estudianteId_tema: { estudianteId: e.id, tema: 'CICLO_VIDA' } },
     });

@@ -17,7 +17,9 @@ export type Mecanica =
   | 'SIMULADOR_ESCENARIOS'
   | 'REPARTO_PRESUPUESTO'
   | 'EXPEDIENTE_PROYECTO'
-  | 'LINEA_TIEMPO';
+  | 'LINEA_TIEMPO'
+  | 'SIMULACION_TURNOS'
+  | 'MEMORAMA';
 
 export type TecnicaElicitacion = 'ENTREVISTA' | 'CUESTIONARIO' | 'OBSERVACION' | 'TALLER';
 export type ColumnaMoscow = 'MUST' | 'SHOULD' | 'COULD' | 'WONT';
@@ -430,7 +432,162 @@ export interface RetroExpediente {
   }[];
 }
 
-export type Pista = PistaDistractores | PistaDependencia | PistaColumna | PistaPantalla | PistaRestriccion | PistaOpcionDialogo | PistaRango | PistaDocumento;
+// ---------------------------------------------------------------------
+// CU-14 Simulación de un proyecto por turnos (RF-21, RN-32)
+// ---------------------------------------------------------------------
+export interface IndicadoresProyecto {
+  presupuesto: number;
+  tiempo: number;
+  satisfaccion: number;
+}
+export interface ContenidoSimulacion {
+  nombreProyecto: string;
+  contexto: string;
+  totalTurnos: number;
+  indicadoresIniciales: IndicadoresProyecto;
+  /** Los seis modelos, en un orden que depende del intento. */
+  modelos: ModeloCicloVida[];
+}
+export interface TurnoSimulacion {
+  numero: number;
+  titulo: string;
+  descripcion: string;
+  decisiones: { id: number; texto: string; descartada: boolean }[];
+}
+export interface EntradaBitacora {
+  turno: number;
+  evento: { titulo: string; descripcion: string };
+  decision: string;
+  consecuencia: string;
+  indicadores: IndicadoresProyecto;
+  cambio: IndicadoresProyecto;
+}
+/** Estado de la simulación que conduce el servidor (borrador de CU-14). */
+export interface EstadoSimulacion {
+  modeloElegido: ModeloCicloVida | null;
+  indicadores: IndicadoresProyecto;
+  turnosJugados: number;
+  totalTurnos: number;
+  fracasado: boolean;
+  terminado: boolean;
+  turnoActual: TurnoSimulacion | null;
+  bitacora: EntradaBitacora[];
+}
+/** Respuesta de POST /intentos/:id/simulacion/decisiones. */
+export interface ResultadoDecision {
+  turno: number;
+  decision: { id: number; texto: string };
+  consecuencia: string;
+  cambio: IndicadoresProyecto;
+  indicadores: IndicadoresProyecto;
+  fracasado: boolean;
+  terminado: boolean;
+  turnosJugados: number;
+  totalTurnos: number;
+  siguienteTurno: TurnoSimulacion | null;
+}
+export interface PistaDecision {
+  tipo: 'DECISION_DESCARTADA';
+  decisionId: number | null;
+}
+export interface RetroSimulacion {
+  mecanica: 'SIMULACION_TURNOS';
+  referenciaCompleta: boolean;
+  nombreProyecto: string;
+  modeloElegido: ModeloCicloVida | null;
+  indicadores: IndicadoresProyecto;
+  fracasado: boolean;
+  turnosJugados: number;
+  totalTurnos: number;
+  turnosInadecuados: { turno: number; evento: string; decision: string }[];
+  /** RN-31 */
+  modeloAdecuado?: ModeloCicloVida;
+  /** RN-31 */
+  modeloAcertado?: boolean;
+  /** RN-31 */
+  explicacionModelo?: string;
+  /** RN-31 */
+  decisionesRecomendadas?: {
+    turno: number;
+    evento: string;
+    recomendada: string | null;
+    explicacion: string | null;
+    tuDecision: string | null;
+    tuCalidad: 'RECOMENDADA' | 'ACEPTABLE' | 'INADECUADA' | null;
+    explicacionTuDecision: string | null;
+  }[];
+}
+
+// ---------------------------------------------------------------------
+// CU-15 Memorama de requerimientos y criterios de aceptación (RF-22, RN-33)
+// ---------------------------------------------------------------------
+export type LadoCarta = 'REQUERIMIENTO' | 'CRITERIO';
+export interface CartaVista {
+  posicion: number;
+  lado: LadoCarta;
+  texto: string;
+}
+export interface ContenidoMemorama {
+  totalCartas: number;
+  totalPares: number;
+  intentosMaximos: number;
+}
+/** Estado del memorama que conduce el servidor (borrador de CU-15). */
+export interface EstadoMemorama {
+  totalCartas: number;
+  totalPares: number;
+  paresEncontrados: number;
+  intentosMaximos: number;
+  intentosUsados: number;
+  intentosRestantes: number;
+  terminado: boolean;
+  cartaPendiente: CartaVista | null;
+  emparejadas: { requerimiento: CartaVista; criterio: CartaVista }[];
+  ayudaUsada: boolean;
+}
+/** Respuesta de POST /intentos/:id/memorama/cartas/:posicion/voltear. */
+export type ResultadoVolteo =
+  | { momento: 'PRIMERA'; carta: CartaVista }
+  | {
+      momento: 'SEGUNDA';
+      primera: CartaVista;
+      segunda: CartaVista;
+      esPar: boolean;
+      paresEncontrados: number;
+      totalPares: number;
+      intentosUsados: number;
+      intentosRestantes: number;
+      terminado: boolean;
+    };
+/** Al usar la ayuda trae las dos cartas del par; al retomar el intento solo el tipo. */
+export interface PistaPar {
+  tipo: 'PAR_REVELADO';
+  cartas?: CartaVista[];
+}
+export interface RetroMemorama {
+  mecanica: 'MEMORAMA';
+  referenciaCompleta: boolean;
+  paresEncontrados: number;
+  totalPares: number;
+  paresFaltantes: number;
+  intentosUsados: number;
+  intentosMaximos: number;
+  encontrados: { requerimiento: string; criterio: string }[];
+  /** RN-31 */
+  noEncontrados?: { requerimiento: string; criterio: string; explicacion: string }[];
+}
+
+export type Pista =
+  | PistaDistractores
+  | PistaDependencia
+  | PistaColumna
+  | PistaPantalla
+  | PistaRestriccion
+  | PistaOpcionDialogo
+  | PistaRango
+  | PistaDocumento
+  | PistaDecision
+  | PistaPar;
 
 /** POST /intentos/:id/ayuda */
 export interface AyudaAplicada {
@@ -571,7 +728,9 @@ export type Retroalimentacion =
   | RetroMoscow
   | RetroInspeccion
   | RetroPresupuesto
-  | RetroDialogo;
+  | RetroDialogo
+  | RetroSimulacion
+  | RetroMemorama;
 
 // ---------------------------------------------------------------------
 // Perfil y sesión

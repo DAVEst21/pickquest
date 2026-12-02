@@ -1,5 +1,6 @@
 import {
   AtributoCalidad,
+  CalidadDecision,
   ColumnaMoscow,
   ModeloCicloVida,
   TecnicaElicitacion,
@@ -102,4 +103,41 @@ export interface LineaTiempoSeed extends RetoBase {
   /** `bloque` no puede empezar antes de que termine `requiere` (claves de bloque). */
   dependencias: { bloque: string; requiere: string }[];
   entregables: { nombre: string; fase: string }[];
+}
+
+// ---------- CU-14 ----------
+export interface DecisionSeed {
+  texto: string;
+  consecuencia: string;
+  calidad: CalidadDecision;
+  explicacion: string;
+  deltaPresupuesto: number;
+  deltaTiempo: number;
+  deltaSatisfaccion: number;
+}
+export interface EventoSeed {
+  titulo: string;
+  descripcion: string;
+  decisiones: DecisionSeed[];
+}
+export interface SimulacionSeed extends RetoBase {
+  nombreProyecto: string;
+  contextoProyecto: string;
+  modeloAdecuado: ModeloCicloVida;
+  explicacionModelo: string;
+  presupuestoInicial: number;
+  tiempoInicial: number;
+  satisfaccionInicial: number;
+  eventos: EventoSeed[];
+}
+
+// ---------- CU-15 ----------
+export interface ParSeed {
+  requerimiento: string;
+  criterio: string;
+  explicacion: string;
+}
+export interface MemoramaSeed extends RetoBase {
+  intentosMaximos: number;
+  pares: ParSeed[];
 }

@@ -43,14 +43,14 @@ describe('Sprint 2: aprendizaje por mecánicas (e2e)', () => {
     retos.find((r) => r.mecanica === MECANICA_SPRINT2[`${faseOrden}-${orden}`])!;
 
   /**
-   * `previos`: deja aprobados, sin recompensa, los retos del Sprint 3 que anteceden a los del Sprint 2
-   * (CU-07 y CU-05), para que estas pruebas sigan midiendo exactamente lo mismo que antes.
+   * `previos`: deja aprobados, sin recompensa, los retos del Sprint 3 que se intercalan entre los del Sprint 2
+   * (CU-07, CU-14, CU-15 y CU-05), para que estas pruebas sigan midiendo exactamente lo mismo que antes.
    */
   const estudiante = async (pociones = 3, previos = true) => {
     const e = await nuevoEstudiante(app, prisma, pociones);
     creados.push(e.id);
     if (previos) {
-      for (const r of retos.filter((x) => ['EXPEDIENTE_PROYECTO', 'SIMULADOR_ESCENARIOS'].includes(x.mecanica))) {
+      for (const r of retos.filter((x) => ['EXPEDIENTE_PROYECTO', 'SIMULACION_TURNOS', 'MEMORAMA', 'SIMULADOR_ESCENARIOS'].includes(x.mecanica))) {
         await prisma.intentoReto.create({
           data: {
             estudianteId: e.id,
@@ -136,8 +136,8 @@ describe('Sprint 2: aprendizaje por mecánicas (e2e)', () => {
       const fase2 = retos.find((r) => r.fase.orden === 2)!.faseId;
 
       const t1 = (await get(e, `/fases/${fase1}`).expect(200)).body;
-      // Sprint 3: CU-07 abre la fase 1 y CU-08 queda bloqueado hasta aprobarlo (RN-08).
-      expect(t1.retos.map((r: { mecanica: string }) => r.mecanica)).toEqual(['EXPEDIENTE_PROYECTO', 'LINEA_TIEMPO']);
+      // Sprint 3: CU-07 abre la fase 1, CU-08 queda bloqueado hasta aprobarlo (RN-08) y CU-14 cierra la fase.
+      expect(t1.retos.map((r: { mecanica: string }) => r.mecanica)).toEqual(['EXPEDIENTE_PROYECTO', 'LINEA_TIEMPO', 'SIMULACION_TURNOS']);
       expect(t1.retos[0].estado).toBe('DISPONIBLE');
       expect(t1.retos[1]).toMatchObject({
         orden: 2,
@@ -154,6 +154,7 @@ describe('Sprint 2: aprendizaje por mecánicas (e2e)', () => {
         'DIALOGO_STAKEHOLDER',
         'ARMADO_PIEZAS',
         'TABLERO_MOSCOW',
+        'MEMORAMA',
       ]);
       expect(t2.retos.every((r: { estado: string }) => r.estado === 'BLOQUEADO')).toBe(true);
     });
@@ -351,7 +352,8 @@ describe('Sprint 2: aprendizaje por mecánicas (e2e)', () => {
       // CU-07 ya está aprobado (sin recompensa) desde el beforeAll: la fase 1 va en progreso.
       expect(await estados()).toEqual(['en_progreso', 'bloqueada', 'bloqueada']);
       await recorrer(1, 1);
-      expect(await estados()).toEqual(['completada', 'desbloqueada', 'bloqueada']);
+      // La fase 2 queda abierta; va «en progreso» porque CU-15 ya está aprobado desde el beforeAll.
+      expect(await estados()).toEqual(['completada', 'en_progreso', 'bloqueada']);
     });
 
     it('fase 2, reto 1 (CU-01): la fase queda en progreso y la 3 sigue bloqueada', async () => {
@@ -390,9 +392,9 @@ describe('Sprint 2: aprendizaje por mecánicas (e2e)', () => {
       expect(equipados[0]).toMatchObject({ nombre: 'Poción de Sabiduría', cantidad: 10 - 6 });
     });
 
-    it('el tablón de la fase 2 muestra los tres retos APROBADOS con su mejor calificación', async () => {
+    it('el tablón de la fase 2 muestra sus cuatro retos APROBADOS con su mejor calificación', async () => {
       const tablon = (await get(e, `/fases/${reto(2, 1).faseId}`).expect(200)).body;
-      expect(tablon.retos.map((r: { estado: string }) => r.estado)).toEqual(['APROBADO', 'APROBADO', 'APROBADO']);
+      expect(tablon.retos.map((r: { estado: string }) => r.estado)).toEqual(['APROBADO', 'APROBADO', 'APROBADO', 'APROBADO']);
       expect(tablon.retos[0]).toMatchObject({ mejorPorcentaje: 100, mejorCalificacionEstrellas: 2 });
     });
   });
@@ -438,14 +440,13 @@ describe('Sprint 2: aprendizaje por mecánicas (e2e)', () => {
       expect(peor.xpGanado).toBe(0);
 
       const fase = (await get(e, '/fases').expect(200)).body[0];
-      expect(fase).toMatchObject({
-        estado: 'completada',
-        mejorPorcentaje: 100,
-        mejorCalificacionEstrellas: 3,
-        intentosRealizados: 2,
-      });
+      expect(fase).toMatchObject({ estado: 'completada', mejorPorcentaje: 100 });
+      // «reto actual» de una fase completada = el último (CU-14, aprobado desde el beforeAll); CU-08 se ve en el tablón
       const tablon = (await get(e, `/fases/${fase.id}`).expect(200)).body;
-      expect(tablon.retos[0]).toMatchObject({ estado: 'APROBADO', mejorPorcentaje: 100 });
+      const lineaTiempo = tablon.retos.find((r: { mecanica: string }) => r.mecanica === 'LINEA_TIEMPO');
+      expect(lineaTiempo).toMatchObject({ estado: 'APROBADO', mejorPorcentaje: 100, mejorCalificacionEstrellas: 3 });
+      const intentos = await prisma.intentoReto.count({ where: { estudianteId: e.id, retoId: lineaTiempo.id, estado: 'CALIFICADO' } });
+      expect(intentos).toBe(2);
     });
 
     it('un intento reprobado (< 80 %) no aprueba, no da recompensa y no completa la fase (RN-03)', async () => {

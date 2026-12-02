@@ -25,7 +25,9 @@ import { BANCO_PREGUNTAS } from './contenido/banco-preguntas';
 import { MATERIAL_POR_TEMA } from './contenido/estudio';
 import { INSPECCION } from './contenido/inspeccion';
 import { LINEA_TIEMPO } from './contenido/linea-tiempo';
+import { MEMORAMA } from './contenido/memorama';
 import { MOSCOW } from './contenido/tablero-moscow';
+import { SIMULACION_TURNOS } from './contenido/simulacion-turnos';
 import { OBJETOS } from './contenido/objetos';
 import { PRESUPUESTO } from './contenido/presupuesto';
 import { RetoBase } from './contenido/tipos';
@@ -44,9 +46,11 @@ interface RetoDefinicion {
 const RETOS: RetoDefinicion[] = [
   { faseOrden: 1, orden: 1, mecanica: 'EXPEDIENTE_PROYECTO', base: EXPEDIENTE, crearContenido: crearExpediente },
   { faseOrden: 1, orden: 2, mecanica: 'LINEA_TIEMPO', base: LINEA_TIEMPO, crearContenido: crearLineaTiempo },
+  { faseOrden: 1, orden: 3, mecanica: 'SIMULACION_TURNOS', base: SIMULACION_TURNOS, crearContenido: crearSimulacion },
   { faseOrden: 2, orden: 1, mecanica: 'DIALOGO_STAKEHOLDER', base: DIALOGO, crearContenido: crearDialogo },
   { faseOrden: 2, orden: 2, mecanica: 'ARMADO_PIEZAS', base: HISTORIAS, crearContenido: crearHistorias },
   { faseOrden: 2, orden: 3, mecanica: 'TABLERO_MOSCOW', base: MOSCOW, crearContenido: crearMoscow },
+  { faseOrden: 2, orden: 4, mecanica: 'MEMORAMA', base: MEMORAMA, crearContenido: crearMemorama },
   { faseOrden: 3, orden: 1, mecanica: 'INSPECCION_SISTEMA', base: INSPECCION, crearContenido: crearInspeccion },
   { faseOrden: 3, orden: 2, mecanica: 'SIMULADOR_ESCENARIOS', base: ESCENARIO_CALIDAD, crearContenido: crearEscenario },
   { faseOrden: 3, orden: 3, mecanica: 'REPARTO_PRESUPUESTO', base: PRESUPUESTO, crearContenido: crearPresupuesto },
@@ -95,6 +99,10 @@ async function borrarContenido(tx: Tx, retoId: number) {
   await tx.documentoExpediente.deleteMany({ where: { retoId } }); // cascada: fragmentos
   await tx.caracteristicaProyecto.deleteMany({ where: { retoId } });
   await tx.expediente.deleteMany({ where: { retoId } });
+  await tx.eventoTurno.deleteMany({ where: { retoId } }); // cascada: decisiones
+  await tx.proyectoSimulado.deleteMany({ where: { retoId } });
+  await tx.parMemorama.deleteMany({ where: { retoId } });
+  await tx.memorama.deleteMany({ where: { retoId } });
 }
 
 /** CU-08 */
@@ -239,6 +247,41 @@ async function crearExpediente(tx: Tx, retoId: number) {
   }
 }
 
+/** CU-14 */
+async function crearSimulacion(tx: Tx, retoId: number) {
+  const c = SIMULACION_TURNOS;
+  await tx.proyectoSimulado.create({
+    data: {
+      retoId,
+      nombreProyecto: c.nombreProyecto,
+      contexto: c.contextoProyecto,
+      modeloAdecuado: c.modeloAdecuado,
+      explicacionModelo: c.explicacionModelo,
+      presupuestoInicial: c.presupuestoInicial,
+      tiempoInicial: c.tiempoInicial,
+      satisfaccionInicial: c.satisfaccionInicial,
+    },
+  });
+  let numero = 1;
+  for (const e of c.eventos) {
+    const evento = await tx.eventoTurno.create({
+      data: { retoId, numero: numero++, titulo: e.titulo, descripcion: e.descripcion },
+    });
+    let orden = 1;
+    for (const d of e.decisiones) {
+      await tx.decisionTurno.create({ data: { eventoId: evento.id, orden: orden++, ...d } });
+    }
+  }
+}
+
+/** CU-15 */
+async function crearMemorama(tx: Tx, retoId: number) {
+  await tx.memorama.create({ data: { retoId, intentosMaximos: MEMORAMA.intentosMaximos } });
+  await tx.parMemorama.createMany({
+    data: MEMORAMA.pares.map((p, i) => ({ retoId, orden: i + 1, ...p })),
+  });
+}
+
 /** CU-05 */
 async function crearEscenario(tx: Tx, retoId: number) {
   const c = ESCENARIO_CALIDAD;
@@ -365,11 +408,15 @@ async function cargarMaterialDeEstudio(faseId: number, tema: TemaFase) {
 /**
  * Segundo estudiante demo (rival_demo): ya completó la fase 1 y los dos primeros retos de la fase 2, con una
  * racha activa y una poción equipada. Así comparte con el primer demo el tema de la fase 1 para los duelos
- * y aparece en la clasificación con otro nivel y otra XP. Idempotente: solo se crea la primera vez.
+ * y aparece en la clasificación con otro nivel y otra XP. Idempotente: se crea la primera vez y, si ya existía,
+ * solo se le completa la fase 1 (ver completarFase1DelRival).
  */
 async function cargarEstudianteRival() {
   const existente = await prisma.estudiante.findUnique({ where: { email: RIVAL.email } });
-  if (existente) return;
+  if (existente) {
+    await completarFase1DelRival(existente.id);
+    return;
+  }
 
   const retos = await prisma.reto.findMany({
     where: { OR: [{ fase: { orden: 1 } }, { fase: { orden: 2 }, orden: { lte: 2 } }] },
@@ -418,6 +465,54 @@ async function cargarEstudianteRival() {
       data: { estudianteId: rival.id, objetoId: pocion.id, cantidad: 2, equipado: true },
     });
   }
+}
+
+/**
+ * RN-01 y RN-09: el estado de una fase se calcula con los retos aprobados, así que al agregar un reto a la fase 1
+ * (CU-14) un rival_demo creado antes deja de tenerla completa y se le bloquean las fases 2 y 3. En una base que ya
+ * existía, se le agrega un intento aprobado en cada reto de la fase 1 que le falte, con su XP y QP, para que siga
+ * siendo «el estudiante que ya completó la fase 1». Solo toca a la cuenta demo; los estudiantes reales no cambian.
+ */
+async function completarFase1DelRival(rivalId: number) {
+  const retosFase1 = await prisma.reto.findMany({ where: { fase: { orden: 1 } }, orderBy: { orden: 'asc' } });
+  const aprobados = await prisma.intentoReto.findMany({
+    where: { estudianteId: rivalId, estado: 'CALIFICADO', aprobado: true, retoId: { in: retosFase1.map((r) => r.id) } },
+    select: { retoId: true },
+  });
+  const conAprobado = new Set(aprobados.map((a) => a.retoId));
+  const faltantes = retosFase1.filter((r) => !conAprobado.has(r.id));
+  if (faltantes.length === 0) return;
+  const ahora = new Date();
+  await prisma.$transaction(async (tx) => {
+    for (const reto of faltantes) {
+      await tx.intentoReto.create({
+        data: {
+          estudianteId: rivalId,
+          retoId: reto.id,
+          estado: 'CALIFICADO',
+          porcentaje: 100,
+          calificacionEstrellas: 3,
+          aprobado: true,
+          xpGanado: reto.recompensaXp,
+          qpGanado: reto.recompensaQp,
+          creadoEn: ahora,
+          calificadoEn: ahora,
+        },
+      });
+    }
+    const rival = await tx.estudiante.findUniqueOrThrow({ where: { id: rivalId }, select: { xpTotal: true, qpTotal: true } });
+    const xpTotal = rival.xpTotal + faltantes.reduce((suma, r) => suma + r.recompensaXp, 0);
+    await tx.estudiante.update({
+      where: { id: rivalId },
+      data: {
+        xpTotal,
+        qpTotal: rival.qpTotal + faltantes.reduce((suma, r) => suma + r.recompensaQp, 0),
+        nivel: calcularNivel(xpTotal).nivel,
+        xpAlcanzadaEn: ahora,
+      },
+    });
+  });
+  console.log(`rival_demo: se completó la fase 1 con ${faltantes.map((r) => r.titulo).join(', ')}`);
 }
 
 async function main() {

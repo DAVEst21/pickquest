@@ -96,6 +96,12 @@ const REFERENCIA_PROHIBIDA = [
   'justificacionCorrecta',
   'tecnicaCorrecta',
   'noDescubiertos',
+  // CU-14 y CU-15
+  'modeloAdecuado',
+  'modeloAcertado',
+  'explicacionModelo',
+  'decisionesRecomendadas',
+  'noEncontrados',
 ];
 
 function claves(valor: unknown, acumulado = new Set<string>()): Set<string> {
@@ -108,6 +114,66 @@ function claves(valor: unknown, acumulado = new Set<string>()): Set<string> {
   }
   return acumulado;
 }
+
+const COMPLETAS_SPRINT3_FINAL: RetroalimentacionDto[] = [
+  {
+    mecanica: 'SIMULACION_TURNOS',
+    nombreProyecto: 'VetAgenda',
+    modeloElegido: 'CASCADA',
+    indicadores: { presupuesto: 40, tiempo: 0, satisfaccion: 30 },
+    fracasado: true,
+    turnosJugados: 3,
+    totalTurnos: 6,
+    turnosInadecuados: [{ turno: 2, evento: 'Riesgo', decision: 'Dejarlo para el final' }],
+    modeloAdecuado: 'AGIL',
+    modeloAcertado: false,
+    explicacionModelo: 'texto de referencia',
+    decisionesRecomendadas: [{ turno: 1, evento: 'Cambio', recomendada: 'Priorizar', explicacion: 'texto de referencia' }],
+  },
+  {
+    mecanica: 'MEMORAMA',
+    paresEncontrados: 5,
+    totalPares: 8,
+    paresFaltantes: 3,
+    intentosUsados: 20,
+    intentosMaximos: 20,
+    encontrados: [{ requerimiento: 'R1', criterio: 'C1' }],
+    noEncontrados: [{ requerimiento: 'R2', criterio: 'C2', explicacion: 'texto de referencia' }],
+  },
+];
+
+describe('Retroalimentación de CU-14 y CU-15 según RN-31', () => {
+  it.each(COMPLETAS_SPRINT3_FINAL.map((r) => [r.mecanica, r] as const))(
+    '%s: un intento NO aprobado solo recibe lo que está mal, sin referencia',
+    (_mecanica, retro) => {
+      const redactada = redactarRetroalimentacion(retro, false);
+      const k = claves(redactada);
+      for (const prohibida of REFERENCIA_PROHIBIDA) expect(k.has(prohibida)).toBe(false);
+      expect(redactada.referenciaCompleta).toBe(false);
+      expect(JSON.stringify(redactada)).not.toContain('texto de referencia');
+    },
+  );
+
+  it.each(COMPLETAS_SPRINT3_FINAL.map((r) => [r.mecanica, r] as const))(
+    '%s: un intento aprobado (o con 3 intentos no aprobados) recibe la retroalimentación completa',
+    (_mecanica, retro) => {
+      expect(redactarRetroalimentacion(retro, true)).toEqual({ ...retro, referenciaCompleta: true });
+    },
+  );
+
+  it('CU-14 conserva los indicadores finales, el fracaso y los turnos con decisión inadecuada (solo número y decisión tomada)', () => {
+    const r = redactarRetroalimentacion(COMPLETAS_SPRINT3_FINAL[0], false) as Record<string, any>;
+    expect(r.indicadores).toEqual({ presupuesto: 40, tiempo: 0, satisfaccion: 30 });
+    expect(r.fracasado).toBe(true);
+    expect(r.turnosInadecuados).toEqual([{ turno: 2, evento: 'Riesgo', decision: 'Dejarlo para el final' }]);
+  });
+
+  it('CU-15 conserva los pares encontrados y cuántos faltaron, pero no cuáles faltaron', () => {
+    const r = redactarRetroalimentacion(COMPLETAS_SPRINT3_FINAL[1], false) as Record<string, any>;
+    expect(r).toMatchObject({ paresEncontrados: 5, totalPares: 8, paresFaltantes: 3 });
+    expect(r.encontrados).toHaveLength(1);
+  });
+});
 
 describe('Retroalimentación según el resultado del intento', () => {
   it.each(COMPLETAS.map((r) => [r.mecanica, r] as const))(
