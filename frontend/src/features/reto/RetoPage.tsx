@@ -1,6 +1,8 @@
 import { RetoHistorias } from './historias/RetoHistorias';
 import { RetoEscenario } from './escenario/RetoEscenario';
 import { RetoExpediente } from './expediente/RetoExpediente';
+import { RetoMemorama } from './memorama/RetoMemorama';
+import { RetoSimulacionTurnos } from './simulacion/RetoSimulacionTurnos';
 import type { ContenidoHistorias, BorradorHistorias, ContenidoEscenario, BorradorEscenario, PistaRango, ContenidoExpediente, BorradorExpediente, PistaDocumento } from '../../types';
 import React, { useCallback, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
@@ -13,6 +15,10 @@ import { getIntento } from '../../services/api';
 import { useEnviarIntento, useEquipados, useIntento, useUsarAyuda } from '../../services/queries';
 import {
   type ContenidoDialogo,
+  type ContenidoMemorama,
+  type ContenidoSimulacion,
+  type EstadoMemorama,
+  type EstadoSimulacion,
   type ContenidoInspeccion,
   type ContenidoLineaTiempo,
   type ContenidoMoscow,
@@ -211,6 +217,32 @@ const ResolverReto: React.FC<{ intento: IntentoEnCurso }> = ({ intento }) => {
             {...comun}
             contenido={intento.contenido as ContenidoPresupuesto}
             borrador={intento.borrador as BorradorPresupuesto}
+          />
+        );
+      case 'SIMULACION_TURNOS':
+        return (
+          <RetoSimulacionTurnos
+            intentoId={intentoId}
+            contenido={intento.contenido as ContenidoSimulacion}
+            estadoInicial={intento.borrador as EstadoSimulacion}
+            pista={pista}
+            deshabilitado={enviarIntento.isPending}
+            onEstado={alCambiarEstado}
+            onEnviarAutomatico={() => void enviar()}
+            onError={(mensaje) => mostrarToast(mensaje, 'error')}
+          />
+        );
+      case 'MEMORAMA':
+        return (
+          <RetoMemorama
+            intentoId={intentoId}
+            contenido={intento.contenido as ContenidoMemorama}
+            estadoInicial={intento.borrador as EstadoMemorama}
+            pista={pista}
+            deshabilitado={enviarIntento.isPending}
+            onEstado={alCambiarEstado}
+            onEnviarAutomatico={() => void enviar()}
+            onError={(mensaje) => mostrarToast(mensaje, 'error')}
           />
         );
       case 'DIALOGO_STAKEHOLDER':

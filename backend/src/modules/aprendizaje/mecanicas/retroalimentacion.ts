@@ -138,6 +138,30 @@ function sinReferencia(retro: RetroalimentacionDto): RetroalimentacionDto {
         turnosUsados: r.turnosUsados,
         turnosMaximos: r.turnosMaximos,
       };
+    case 'SIMULACION_TURNOS':
+      // Errores: indicadores finales, fracaso y los turnos con decisión inadecuada (número y decisión tomada).
+      // Sin el modelo adecuado, sin si el modelo elegido era el correcto y sin las decisiones recomendadas.
+      return {
+        mecanica: retro.mecanica,
+        nombreProyecto: r.nombreProyecto,
+        modeloElegido: r.modeloElegido,
+        indicadores: r.indicadores,
+        fracasado: r.fracasado,
+        turnosJugados: r.turnosJugados,
+        totalTurnos: r.totalTurnos,
+        turnosInadecuados: r.turnosInadecuados,
+      };
+    case 'MEMORAMA':
+      // Errores: cuántos pares se encontraron y cuántos faltaron; los pares faltantes solo con la referencia.
+      return {
+        mecanica: retro.mecanica,
+        paresEncontrados: r.paresEncontrados,
+        totalPares: r.totalPares,
+        paresFaltantes: r.paresFaltantes,
+        intentosUsados: r.intentosUsados,
+        intentosMaximos: r.intentosMaximos,
+        encontrados: r.encontrados,
+      };
     default:
       return retro;
   }

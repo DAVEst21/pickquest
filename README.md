@@ -8,9 +8,11 @@ Retos disponibles, en el orden en que se desbloquean:
 |---|---|---|
 | 1. Ciclo de vida del software | Elegir el ciclo de vida investigando el expediente de un proyecto (CU-07) | Documentos con evidencias seleccionables |
 | 1. Ciclo de vida del software | Planificar un proyecto en una línea de tiempo (CU-08) | Gantt con dependencias y fecha límite |
+| 1. Ciclo de vida del software | Dirigir un proyecto en una simulación por turnos tomando decisiones de ciclo de vida (CU-14) | Modelo de ciclo de vida, seis eventos con decisiones irreversibles e indicadores de presupuesto, tiempo y satisfacción |
 | 2. Elicitación de requerimientos | Descubrir requerimientos dialogando con un stakeholder (CU-01) | Diálogo ramificado conducido por el servidor |
 | 2. Elicitación de requerimientos | Construir historias de usuario armando sus piezas (CU-02) | Piezas Como/Quiero/Para y Dado/Cuando/Entonces |
 | 2. Elicitación de requerimientos | Priorizar requerimientos en un tablero MoSCoW (CU-03) | Tablero de priorización |
+| 2. Elicitación de requerimientos | Emparejar requerimientos con sus criterios de aceptación en un memorama (CU-15) | Memorama de 16 cartas con 20 intentos |
 | 3. Atributos de calidad | Detectar fallas de calidad inspeccionando un sistema (CU-04) | Inspección de una aplicación ficticia |
 | 3. Atributos de calidad | Calibrar escenarios de calidad en un simulador (CU-05) | Escenario de seis partes y simulación con gráfica |
 | 3. Atributos de calidad | Equilibrar atributos de calidad repartiendo un presupuesto (CU-06) | Medidores con efectos cruzados |
@@ -111,7 +113,7 @@ docker compose exec backend npm run test:e2e
 
 ### e2e del navegador (Playwright)
 
-La suite está en `frontend/e2e/` y recorre la aplicación real como lo haría una persona: mapa → tablón → reto → resultado de las mecánicas del Sprint 2 (arrastrando barras y tarjetas; en esas suites CU-05 y CU-07 se dan por aprobados sin recompensa solo para llegar a los retos que miden) y, en `06-sprint3.spec.ts`, la navegación, la tienda, el repaso con teclado, el reto diario, el plan de estudio, un duelo entre los dos usuarios demo, la clasificación y el perfil, los flujos alternativos y de excepción más importantes (confirmaciones, envío automático, ayuda, recarga con el avance conservado) y la retroalimentación de un intento no aprobado. `07-casos-cu05.spec.ts` y `08-casos-cu07.spec.ts` resuelven CU-05 y CU-07 completos por la interfaz. Guarda capturas de pantalla en `docs/capturas/` y un registro por caso en `docs/evidencias/**/*.jsonl` (este último no se versiona).
+La suite está en `frontend/e2e/` y recorre la aplicación real como lo haría una persona: mapa → tablón → reto → resultado de las mecánicas del Sprint 2 (arrastrando barras y tarjetas; en esas suites CU-05 y CU-07 se dan por aprobados sin recompensa solo para llegar a los retos que miden) y, en `06-sprint3.spec.ts`, la navegación, la tienda, el repaso con teclado, el reto diario, el plan de estudio, un duelo entre los dos usuarios demo, la clasificación y el perfil, los flujos alternativos y de excepción más importantes (confirmaciones, envío automático, ayuda, recarga con el avance conservado) y la retroalimentación de un intento no aprobado. `07-casos-cu05.spec.ts` y `08-casos-cu07.spec.ts` resuelven CU-05 y CU-07 completos por la interfaz, y `09-casos-cu14.spec.ts` y `10-casos-cu15.spec.ts` hacen lo mismo con CU-14 (`CP-ST-01` a `CP-ST-06`) y CU-15 (`CP-MM-01` a `CP-MM-06`); su evidencia queda en `docs/evidencias/cu14-cu15/`. CU-14 y CU-15 cierran las fases 1 y 2, así que en las suites del Sprint 2 también se dan por aprobados sin recompensa. Guarda capturas de pantalla en `docs/capturas/` y un registro por caso en `docs/evidencias/**/*.jsonl` (este último no se versiona).
 
 Antes de empezar la suite **reinicia el progreso del usuario demo** (borra sus intentos, y deja 0 XP, 0 QP y 3 pociones), y avisa con un mensaje claro si el `.env` dejó mal `CORS_ORIGIN` o `VITE_API_URL`.
 
@@ -184,7 +186,7 @@ pickquest/
 │   ├── prisma/
 │   │   ├── schema.prisma       # modelo relacional
 │   │   ├── migrations/         # migraciones SQL
-│   │   ├── seed.ts             # 3 fases, 8 retos, objetos, material de estudio, 45 preguntas y 2 usuarios demo (idempotente)
+│   │   ├── seed.ts             # 3 fases, 10 retos, objetos, material de estudio, 45 preguntas y 2 usuarios demo (idempotente)
 │   │   ├── contenido/          # contenido educativo de cada reto
 │   │   └── contenido-archivado/# retos de opción múltiple del Sprint 1 (solo datos)
 │   ├── src/

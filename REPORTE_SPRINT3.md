@@ -2019,3 +2019,297 @@ No repetí los 82 casos después de arreglar `06-sprint3`: se corrigió solo esa
 | Lint del frontend | 0 advertencias, 0 errores |
 
 Hubo un intento anterior de esta corrida (commit `3914a1f`) con 78 de 82 casos: falló `02-alternativos` por el caso de CU-01 descrito arriba, y se corrigió. La hora de pared de la corrida final aparece como 10 horas porque el equipo estuvo suspendido durante la noche; el tiempo de ejecución de Playwright fue de 47.6 minutos.
+
+## 12. CU-14 y CU-15 (cierre del Sprint 3)
+
+Rama `feature/cu14-cu15`, creada desde `feature/sprint3-casos-faltantes`. Sin push. Los dos casos de uso agregan **dos retos completos** al motor existente (intentos `EN_CURSO` / `CALIFICADO`, borrador en el servidor, registro de evaluadores, ayudas con pista persistente, RN-31, estrellas, recompensas y desbloqueo). No se tocó ningún otro caso de uso.
+
+### 12.1 Resumen por CU y RF, con sus commits
+
+| CU | RF | Mecánica | Posición | Regla | Qué se hizo |
+|---|---|---|---|---|---|
+| CU-14 Dirigir un proyecto en una simulación por turnos | RF-21 | `SIMULACION_TURNOS` | Fase 1, reto 3 (después de CU-08) | RN-32 | Evaluador conducido por el servidor turno por turno, fórmula pura RN-32, bitácora, ayuda que descarta una decisión, componente `RetoSimulacionTurnos` |
+| CU-15 Emparejar requerimientos con sus criterios en un memorama | RF-22 | `MEMORAMA` | Fase 2, reto 4 (después de CU-03) | RN-33 | Evaluador con tablero barajado por intento, fórmula pura RN-33, ayuda que revela un par, componente `RetoMemorama` |
+
+| Etapa | Commit | Contenido |
+|---|---|---|
+| 1. Esquema, migración y seed | `63c5a34` | 11 tablas y 4 enums nuevos, migración `20261124162323_cu14_cu15_simulacion_memorama`, contenido de los dos retos |
+| 2 y 3. Servidor de CU-14 y CU-15 | `a0f13b2` | Evaluadores, endpoints, pistas, retroalimentación RN-31, pruebas unitarias y e2e de API. Los dos casos se confirmaron juntos porque comparten el registro de evaluadores, el módulo y el ayudante de pruebas |
+| 2 y 3. Interfaz y pruebas de navegador | `4103027` | `RetoSimulacionTurnos`, `RetoMemorama`, retroalimentación, tipos y `CP-ST-01..06`, `CP-MM-01..06` |
+| README | `b227461` | Tabla de retos y suites de navegador |
+| 4. Documentación | `f48bb48` | Esta sección y las capturas de evidencia |
+| Ajuste de pruebas | `4a884bb` | La preparación de `05-casos-cu02` da por aprobado CU-14 (nuevo reto 3 de la fase 1); se quita una función sin uso del spec de CU-15 |
+| Cierre | `6300430` | Resultados de la corrida final, sus registros y las capturas regeneradas |
+| Ajuste 1: tres estrellas en CU-14 | `f17f8cb`, `fc025be` | Efectos de las decisiones recomendadas y pruebas que dependían de ellos (ver 12.10) |
+| Ajuste 2: rival_demo | `f6697e9` | El seed completa la fase 1 de un rival_demo que ya existía (ver 12.10) |
+| Ajuste de prueba | `59f7e00` | CP-MM-05 con 300 s (ver 12.11) |
+| Ajuste 3: publicación | (el commit que agrega 12.10 y 12.11) | Comandos para Vercel y Neon, y resultados de la corrida con los ajustes |
+
+### 12.2 Cumplimiento del anexo A
+
+Leyenda: **cumple** = implementado y probado; **desviación** = se cumple con una diferencia explicada en 12.5.
+
+**CU-14 (RF-21)**
+
+| Paso / flujo | Estado | Dónde se implementa |
+|---|---|---|
+| 1. Seleccionar el reto desde el tablón (objetivo, dificultad y recompensas, RN-02) | cumple | Tablón existente (`GET /fases/:faseId`); recompensas 240 XP / 160 QP |
+| 2. Proyecto, contexto, número de turnos e indicadores iniciales | cumple | `POST /retos/:retoId/intentos` → `contenido` (proyecto, contexto, total de turnos, indicadores iniciales) y `borrador`; `alCrearIntento` inicializa `RespuestaSimulacion` · `RetoSimulacionTurnos` |
+| 3. Elegir el modelo (6 opciones) | cumple | `POST /intentos/:id/simulacion/modelo` · pantalla «Elige el modelo de ciclo de vida» |
+| 4. Evento del turno con 3 o 4 decisiones | cumple | `borrador.turnoActual` (solo `id` y `texto`, en orden barajado por intento y turno) · tarjeta del evento |
+| 5. Elegir una decisión | cumple | `POST /intentos/:id/simulacion/decisiones` · botones de decisión (teclado: Tab, Enter) |
+| 6. Aplicar el efecto, registrar la consecuencia en la bitácora, avanzar | cumple | misma ruta: devuelve consecuencia, cambio de cada indicador, indicadores nuevos y siguiente turno · panel «Turno n: tu decisión» con ▲ / ▼ |
+| 7. Repetir hasta el último turno | cumple | `terminado` en la respuesta; al terminar la interfaz llama sola a `POST /intentos/:id/enviar` |
+| 8. Calificar (RN-32), indicadores finales, decisiones inadecuadas; referencia según RN-31 | cumple | `calificarSimulacion` (función pura) + `redactarRetroalimentacion` · tarjetas «Estado final», «Decisiones inadecuadas», «Modelo de referencia» y «Decisiones recomendadas» |
+| 9. Registrar el intento y actualizar el progreso | cumple | Servicio común `enviarIntento` (estrellas, recompensas, mejor calificación, fase) |
+| FA1. Reintentar (con aviso si ya estaba aprobado) | cumple | Flujo común de reintento; el aviso es el existente del tablón y del resultado |
+| FA2. Ayuda: descarta una decisión inadecuada del turno actual | cumple | `POST /intentos/:id/ayuda` → pista `DECISION_DESCARTADA` (persistida en `uso_ayuda.decisionId`); la decisión se muestra tachada y deshabilitada; el servidor responde 400 si se intenta elegir |
+| FA3. Guardar y continuar | cumple | Retomar devuelve el mismo intento con modelo, turno, indicadores, bitácora, orden de decisiones y pista |
+| FA4. Bitácora | cumple | `borrador.bitacora` · botón «Bitácora» y cajón lateral disponibles en cualquier turno |
+| FE1. Un indicador llega a cero | cumple | `fracasado` y `terminado` en la respuesta; los turnos no jugados cuentan como decisión inadecuada (valor 0) · aviso «El proyecto fracasó» |
+| FE2. Cambiar la decisión de un turno cerrado | cumple | 409 «Ese turno ya está cerrado: las decisiones tomadas no se pueden deshacer» (también si la simulación ya terminó); el modelo después de la primera decisión también responde 409 |
+| Requerimientos especiales: indicadores y turno siempre visibles; cambio tras cada decisión | cumple | Panel fijo «Indicadores del proyecto» con tres barras y «Turno n de N»; panel de consecuencia |
+
+**CU-15 (RF-22)**
+
+| Paso / flujo | Estado | Dónde se implementa |
+|---|---|---|
+| 1. Seleccionar el reto desde el tablón | cumple | Tablón existente; recompensas 230 XP / 140 QP |
+| 2. Cartas boca abajo, pares por encontrar e intentos disponibles | cumple | `contenido` (16 cartas, 8 pares, 20 intentos) y `borrador`; `alCrearIntento` baraja el tablero en `carta_intento` · cuadrícula y marcador |
+| 3. Voltear una carta | cumple | `POST /intentos/:id/memorama/cartas/:posicion/voltear` (primera carta: queda pendiente, no consume intento) |
+| 4. Mostrar el contenido de la carta | cumple | La respuesta trae solo `posicion`, `lado` y `texto` de esa carta |
+| 5. Voltear la segunda carta | cumple | misma ruta |
+| 6. Mostrar la segunda, descontar un intento, verificar el par; descubrir o volver a voltear tras unos segundos | cumple | La respuesta trae `esPar`, pares encontrados, intentos restantes y `terminado`; la interfaz vuelve a voltear las cartas a los 1.5 s |
+| 7. Repetir hasta encontrar todos los pares | cumple | Al terminar la interfaz llama sola a `/enviar`; si el juego no ha terminado, `/enviar` responde 400 |
+| 8. Calificar (RN-33); pares no encontrados según RN-31 | cumple | `calificarMemorama` (función pura) + redacción RN-31 · tarjetas «Pares encontrados» y «Pares que no encontraste» |
+| 9. Registrar el intento y actualizar el progreso | cumple | Servicio común `enviarIntento` |
+| FA1. Reintentar | cumple | Flujo común |
+| FA2. Ayuda: muestra unos segundos las dos cartas de un par aún no encontrado | cumple | `POST /intentos/:id/ayuda` → pista `PAR_REVELADO` (persistida en `uso_ayuda.parId`); no consume intento; las cartas se muestran 3 s |
+| FA3. Guardar y continuar | cumple | Retomar conserva tablero, pares encontrados, intentos y carta pendiente; la ayuda solo se recuerda (no revela otra vez las cartas) |
+| FE1. Se agotan los intentos | cumple | `terminado: true` con 0 intentos restantes · aviso «Se agotaron los intentos: el juego terminó» y envío automático |
+| FE2. Carta ya emparejada o la misma carta dos veces | cumple | 400 sin consumir intento; en la interfaz la carta emparejada está deshabilitada |
+| Requerimientos especiales: intentos y pares visibles; clic o teclado; el orden cambia en cada intento | cumple | Marcador fijo; cada carta es un botón (clic, Enter o Espacio); el barajado usa el id del intento como semilla |
+
+**Reglas y requerimientos que aplican a los dos**
+
+| Regla | Estado | Prueba |
+|---|---|---|
+| RF-01 a RF-03 | cumple | Servicio común; pruebas e2e de ambos retos |
+| RN-01, RN-08 (desbloqueo y orden) | cumple | e2e «RN-08: el reto está bloqueado…» (403) en cada reto |
+| RN-04 (máximo 2 estrellas con ayuda) | cumple | e2e «FA2 + RN-04» |
+| RN-05 y RN-07 (mejor calificación y primera aprobación) | cumple | e2e «RN-07: la primera aprobación da XP y QP y la segunda no» |
+| RN-09 (la fase se recalcula) | cumple | `sprint2-aprendizaje` y `rf19-rf20-perfil-clasificacion` actualizados |
+| RN-13 (multiplicador de QP) | cumple | Se aplica en el servicio común |
+| RN-31 | cumple | e2e y unitarias: sin referencia antes de aprobar o del tercer intento no aprobado; con referencia después |
+| RNF-SE-02 | cumple | e2e «el contenido público no expone…» (claves y valores) en ambos |
+| RNF-US-05 | cumple | Indicadores y turno (CU-14); intentos y pares (CU-15) siempre visibles |
+| RNF-PE-01/02 | cumple | No hay recarga: cada acción actualiza el estado en pantalla; la calificación es una sola petición |
+| RNF-RE-03 | cumple | Si falla el envío automático, el botón dice «Reintentar envío» y reenviar devuelve el mismo resultado sin otro intento |
+| RNF-RE-04 | cumple | Todas las operaciones pasan por la transacción con bloqueo del estudiante |
+| RNF-MA-03 | cumple | Eventos, decisiones y pares son filas de las tablas nuevas; se cambian con el seed, sin tocar código |
+
+### 12.3 Modelos agregados a `schema.prisma` y migración
+
+Migración `backend/prisma/migrations/20261124162323_cu14_cu15_simulacion_memorama/migration.sql` (incremental: no borra ni modifica datos existentes). Agrega:
+
+- Valores de enum `Mecanica`: `SIMULACION_TURNOS`, `MEMORAMA`. Valores de `TipoPista`: `DECISION_DESCARTADA`, `PAR_REVELADO`.
+- Enums nuevos: `CalidadDecision` (`RECOMENDADA`, `ACEPTABLE`, `INADECUADA`) y `LadoCarta` (`REQUERIMIENTO`, `CRITERIO`).
+- `uso_ayuda`: columnas `decisionId` y `parId` (claves foráneas con `Restrict`).
+- CU-14: `proyecto_simulado`, `evento_turno`, `decision_turno`, `respuesta_simulacion`, `decision_tomada`.
+- CU-15: `memorama`, `par_memorama`, `carta_intento`, `respuesta_memorama`, `volteo_memorama`.
+
+El contenido cae con `Cascade` desde su reto, las respuestas con `Cascade` desde su intento y las respuestas hacia el contenido con `Restrict`, como en las demás mecánicas. Los modelos son los del prompt (`ProyectoSimulado`, `EventoTurno`, `DecisionTurno`, `RespuestaSimulacion`, `DecisionTomada`, `Memorama`, `ParMemorama`, `CartaIntento`, `RespuestaMemorama`, `VolteoMemorama`) con `@@map` en snake_case y las relaciones inversas en `Reto`, `IntentoReto` y `UsoAyuda`. Sin JSON.
+
+### 12.4 Endpoints nuevos
+
+Todos con JWT; un intento ajeno responde 404. Documentados en Swagger (`swagger.e2e-spec.ts` sigue pasando: Swagger se construye).
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| POST | `/intentos/:intentoId/simulacion/modelo` | CU-14 paso 3: elegir el modelo (solo antes de la primera decisión; después 409) |
+| POST | `/intentos/:intentoId/simulacion/decisiones` | CU-14 pasos 4 a 6, FE1 y FE2 |
+| POST | `/intentos/:intentoId/memorama/cartas/:posicion/voltear` | CU-15 pasos 3 a 6, FE1 y FE2 |
+
+El resto usa los endpoints comunes: `POST /retos/:retoId/intentos`, `GET /intentos/:id`, `POST /intentos/:id/ayuda` y `POST /intentos/:id/enviar`. `PUT /intentos/:id/borrador` responde 400 en estos dos retos (el avance no se guarda por ahí).
+
+### 12.5 Decisiones ante ambigüedades y desviaciones
+
+1. **Contenido y borrador.** Siguiendo el patrón de CU-01, `contenido` trae lo estático (proyecto, contexto, número de turnos, modelos / dimensiones del tablero) y `borrador` lo que cambia (indicadores, turno actual, bitácora / pares encontrados, intentos, carta pendiente). El conjunto es lo que pide el prompt para «iniciar o retomar».
+2. **Hook `alCrearIntento`.** La interfaz `EvaluadorMecanica` recibió un método opcional que se llama solo al **crear** el intento (no al retomarlo). Lo usan CU-14 (indicadores iniciales) y CU-15 (tablero barajado).
+3. **El modelo de CU-14 se puede corregir antes de la primera decisión.** El prompt solo exige el 409 después de decidir; antes, cambiar de opinión no deshace nada.
+4. **`modeloAcertado` es referencia.** El resultado de un intento no aprobado no dice si el modelo elegido era el adecuado (solo cuál eligió), para que no se pueda adivinar el modelo por descarte. Aparece, con su explicación, cuando RN-31 lo permite.
+5. **Pausa antes del envío automático.** Tras la última decisión de CU-14 se espera 3.5 s para que se lea la consecuencia (el botón «Enviar solución» sigue disponible y envía de inmediato); en CU-15 se espera 3.3 s. El envío es automático como pide el prompt.
+6. **Ayuda de CU-15 en el servidor.** Prefiere un par distinto del de la carta pendiente para no regalar su pareja; si solo queda ese par, lo revela. Al retomar, la pista no incluye el id del par ni las cartas.
+7. **Ayuda de CU-14 y turno sin decisión descartable.** Si la simulación ya terminó, la ayuda responde 400 (la poción no se consume porque todo es una transacción).
+8. **RN-33 con margen cero.** Si `intentosMaximos ≤ totalPares` (no ocurre con el seed) la eficiencia vale 1 solo si se encontraron todos los pares, en lugar de dividir entre cero.
+9. **Tres estrellas en CU-14.** En la primera versión del seed la mejor partida terminaba con presupuesto 69, tiempo 69 y satisfacción 96 (93 %, 2 estrellas), así que las 3 estrellas de RN-06 eran inalcanzables. Se corrigió subiendo solo los efectos de las decisiones recomendadas: ahora terminan en 100 / 100 / 100 (100 %). Ver 12.10.
+10. **Aprobación y ayuda.** Como en los demás retos, la ayuda no cambia el porcentaje.
+11. **Efecto sobre pruebas anteriores.** CU-14 y CU-15 cierran las fases 1 y 2, así que las suites del Sprint 2 los dan por aprobados sin recompensa (como ya hacían con CU-05 y CU-07) y se actualizaron las pruebas que contaban 2 o 3 retos por fase.
+12. **Seed y datos existentes.** El seed solo agrega los dos retos en las posiciones nuevas (fase 1 orden 3 y fase 2 orden 4): no reordena ni modifica los existentes, así que los IDs, los intentos y las recompensas se conservan. Una fase que un estudiante ya tenía completada pasa a tener un reto pendiente y su estado se recalcula solo (RN-09).
+13. **Contradicciones con el anexo A.** No se encontró ninguna contradicción técnica entre las secciones 1 a 8 del prompt y el anexo.
+
+### 12.6 Resultados de la corrida completa
+
+**Estado: corrida final completa, desde cero y en verde.** Se hizo el 30 de noviembre de 2026 (21:03 a 22:20) sobre un proyecto de Compose aparte (`pq_f`), con `down -v` solo de ese proyecto: base de datos nueva, migraciones y seed aplicados al arrancar. El proyecto principal `pickquest` no se tocó (solo se detuvo para liberar los puertos y se volvió a levantar al final).
+
+| Suite | Resultado |
+|---|---|
+| Unitarias del backend (`jest --ci`) | **332 de 332**, 29 archivos (incluye 40 nuevas de CU-14 y CU-15 y las de pista y retroalimentación) |
+| e2e del backend (`--runInBand`) | **273 de 273**, 17 archivos (20 de `cu14-simulacion`, 26 de `cu15-memorama`; se actualizaron `sprint2-aprendizaje`, `cu07`, `cu09` y `rf19-rf20`) |
+| `npm run build` del backend | Correcto |
+| `npm run build` del frontend | Correcto |
+| Lint del frontend (`oxlint`) | 0 advertencias y 0 errores |
+| Playwright, suite completa 01 a 10 | **96 de 96** en 1.1 h, incluidos `09-casos-cu14` (CP-ST-01 a 06) y `10-casos-cu15` (CP-MM-01 a 06) |
+
+Antes de esta corrida hubo intentos que no se dieron por buenos, y cada uno dejó una corrección:
+
+- Los dos primeros intentos (24 de noviembre) se cayeron porque el disco C: se quedó sin espacio y Docker Desktop dejó de responder; se liberó espacio (caché de pip y temporales) y se actualizó WSL (`wsl --update`).
+- Un intento completo encontró 20 fallas en `05-casos-cu02`: su preparación no sabía que la fase 1 ahora tiene CU-14 como reto 3. Se corrigió la preparación (commit `4a884bb`) y una advertencia de lint, y se repitió todo.
+- En otro intento, CP-MM-05 se quedó esperando una vez (pasó 4 de 4 corriéndolo solo) y en otro Docker se detuvo a mitad de la corrida. Se repitió todo desde cero hasta la corrida en verde de arriba.
+
+Evidencia: capturas de pantalla de cada caso de CU-14 y CU-15 en `docs/evidencias/cu14-cu15/` y los registros de la corrida final en `docs/evidencias/cu14-cu15/corrida-final/` (`codigos.txt` con el código de salida de cada paso, `tiempos.txt` y la salida de cada suite). La suite de Playwright también regeneró las capturas de `docs/capturas/` y `docs/evidencias/`. Los registros `ejecuciones.jsonl` no se versionan.
+
+### 12.7 Contenido del seed para revisión pedagógica
+
+**CU-14 «Dirige el proyecto de VetAgenda»** (fase 1, reto 3; 240 XP y 160 QP). Proyecto: aplicación de citas de la clínica veterinaria «Patitas»; la dueña cambia de opinión con frecuencia, está disponible casi todos los días y quiere ver avances pronto. **Modelo adecuado: Ágil.** Indicadores iniciales 60 / 60 / 60. Efectos en presupuesto / tiempo / satisfacción.
+
+| Turno | Evento | Decisión | Calidad | Efecto (P / T / S) |
+|---|---|---|---|---|
+| 1 | La dueña pide una función nueva (WhatsApp a mitad de la iteración) | Registrar el cambio, priorizarlo con la dueña y programarlo para la siguiente iteración | **Recomendada** | +6 / +6 / +8 |
+| 1 | | Meter la función de inmediato en la iteración actual y reasignar tareas | Aceptable | −6 / −8 / +6 |
+| 1 | | Pedir que espere hasta después de la primera entrega completa | Aceptable | 0 / +2 / −6 |
+| 1 | | Rechazar el cambio porque el alcance ya se acordó | Inadecuada | +2 / +2 / −20 |
+| 2 | La integración con el sistema de cobros es incierta | Hacer una prueba corta de la integración con un caso real y decidir con lo que se descubra | **Recomendada** | +8 / +6 / +6 |
+| 2 | | Contratar a una persona consultora externa para toda la integración | Aceptable | −12 / +4 / +2 |
+| 2 | | Dejar la integración para el final | Inadecuada | −4 / −14 / −12 |
+| 3 | Recortan el presupuesto 15 % | Revisar con la dueña qué funciones valen más y dejar las menos importantes para versiones futuras | **Recomendada** | +6 / +6 / +6 |
+| 3 | | Proponer a la clínica pagar el resto por etapas | Aceptable | −6 / 0 / +1 |
+| 3 | | Quitar funciones por cuenta del equipo sin consultarlo | Aceptable | −3 / +2 / −8 |
+| 3 | | Ahorrar reduciendo pruebas y documentación | Inadecuada | +2 / −6 / −14 |
+| 4 | Renuncia una persona clave | Documentar lo que sabe, repartir lo pendiente y volver a priorizar con ritmo sostenible | **Recomendada** | +6 / +5 / +4 |
+| 4 | | Contratar un reemplazo y capacitarlo | Aceptable | −10 / −6 / +1 |
+| 4 | | Repartir sus tareas sin revisar el plan y mantener la fecha | Inadecuada | −6 / −16 / −10 |
+| 5 | El cliente no entrega el catálogo acordado | Demostración con datos de ejemplo y fecha límite acordada para el catálogo real | **Recomendada** | +7 / +9 / +6 |
+| 5 | | Pasar al equipo a otro módulo mientras llega | Aceptable | −2 / −6 / 0 |
+| 5 | | Detener todo el proyecto hasta que entregue el catálogo | Inadecuada | −8 / −16 / −10 |
+| 6 | Una prueba descubre un error grave antes de la entrega | Corregir, agregar una prueba automática y avisar a la dueña | **Recomendada** | +7 / +8 / +10 |
+| 6 | | Corregir y entregar sin agregar pruebas | Aceptable | −2 / −2 / 0 |
+| 6 | | Entregar así y corregir solo si la clínica lo reporta | Inadecuada | +2 / +2 / −22 |
+
+Calibración (comprobada en pruebas unitarias; ajustada en 12.10): todas las recomendadas → presupuesto, tiempo y satisfacción en 100 y 100 % con el modelo adecuado (3 estrellas sin ayuda); siempre las inadecuadas → la satisfacción llega a 0 en el turno 5 (FE1).
+
+**CU-15 «Empareja los requerimientos de la biblioteca»** (fase 2, reto 4; 230 XP y 140 QP). Sistema de biblioteca escolar, 8 pares (16 cartas) y 20 intentos.
+
+| # | Requerimiento | Criterio de aceptación |
+|---|---|---|
+| 1 | Cuando una obra está agotada, el alumno debe poder esperar su turno para llevársela | Dado un título sin copias libres, cuando el alumno pulsa «Apartar», entonces queda en la fila de espera y recibe un correo cuando se libera una |
+| 2 | El sistema debe cobrar una sanción cuando un material se regresa fuera de plazo | Dado un préstamo vencido hace 3 días con tarifa de $5 diarios, cuando se registra la entrega, entonces se genera un cargo de $15 en la cuenta del usuario |
+| 3 | Solo el personal bibliotecario puede registrar obras nuevas en el catálogo | Dado un usuario con rol de alumno, cuando intenta abrir la pantalla de altas, entonces ve el mensaje «No tienes permiso» y no se muestra el formulario |
+| 4 | El catálogo debe responder con agilidad en las horas de mayor uso (no funcional: desempeño) | Dado que 200 personas consultan el catálogo al mismo tiempo, cuando se ejecuta una búsqueda por título, entonces los resultados aparecen en menos de 2 segundos |
+| 5 | El sistema debe enviar recordatorios antes de la fecha límite de cada préstamo | Dado un ejemplar que debe regresar el viernes, cuando llegan las 8:00 a. m. del miércoles, entonces el alumno recibe un correo con el título y la fecha límite |
+| 6 | Un alumno no puede tener más de tres préstamos activos al mismo tiempo | Dado un alumno con 3 libros sin devolver, cuando intenta llevarse uno más, entonces el sistema lo rechaza con el aviso «Límite de 3 alcanzado» |
+| 7 | La dirección necesita saber qué obras tienen mayor demanda cada mes | Dado el mes de octubre con 120 préstamos, cuando la persona bibliotecaria elige ese mes en el reporte, entonces ve los diez títulos con más préstamos, de mayor a menor |
+| 8 | La información de los alumnos debe quedar ilegible para quien obtenga una copia sin autorización (no funcional: seguridad) | Dado un archivo de copia de seguridad, cuando se abre sin la llave de descifrado, entonces los nombres y correos se muestran como texto cifrado sin sentido |
+
+Una prueba unitaria comprueba que el formato de los criterios es «Dado / Cuando / Entonces» y que ningún criterio repite las palabras largas (9 letras o más) de su requerimiento.
+
+### 12.8 Pasos para probar manualmente
+
+Con `docker compose up` y la cuenta `demo@pickquest.dev` / `pickquest123` (con 3 Pociones de Sabiduría equipadas). Para llegar a cada reto hay que aprobar los anteriores de su fase.
+
+**CU-14 Simulación por turnos (fase 1, reto 3, después de la línea de tiempo)**
+
+1. *Flujo normal.* Abre el reto: ves el proyecto VetAgenda, tres barras en 60 y «Turno 1 de 6». Elige **Ágil** y pulsa «Comenzar el proyecto». En cada turno elige una decisión: aparece la consecuencia y el cambio de cada indicador (▲ / ▼); pulsa «Continuar». Al terminar el turno 6 se envía solo. Con las recomendadas el resultado es 100 % (3 estrellas si no usaste ayuda).
+2. *FE1.* En otro intento elige siempre la decisión que parezca peor: en el turno 5 la satisfacción llega a 0, aparece «El proyecto fracasó» y se califica.
+3. *FA2.* Con una poción equipada pulsa «Usar ayuda»: una decisión del turno queda tachada y no se puede elegir.
+4. *FA3.* Decide dos turnos, vuelve al mapa y entra con «Continuar intento»: están el turno, los indicadores y la bitácora.
+5. *FA4.* Pulsa «Bitácora» en cualquier turno.
+6. *FE2.* Con dos pestañas del mismo intento, decide el turno 1 en una y en la otra intenta decidirlo otra vez: aparece «Ese turno ya está cerrado…».
+7. *RN-31.* Tras un intento no aprobado el resultado no muestra el modelo ni las decisiones recomendadas; tras aprobar (o tras el tercer intento no aprobado) sí.
+
+**CU-15 Memorama (fase 2, reto 4, después del tablero MoSCoW)**
+
+1. *Flujo normal.* Voltea cartas de dos en dos (con clic o con Tab y Enter/Espacio). Un par queda descubierto; si no forman par, se vuelven a voltear. Con los 8 pares sin fallar el resultado es 100 %.
+2. *FE1.* Falla 20 veces: aparece «Se agotaron los intentos» y se califica.
+3. *FE2.* Pulsa dos veces la misma carta: aviso y el contador no cambia; una carta emparejada no responde.
+4. *FA2.* Pulsa «Usar ayuda»: dos cartas de un par se ven 3 s y se voltean solas; los intentos no cambian.
+5. *FA3.* Voltea una carta, vuelve al mapa y entra con «Continuar intento»: la carta sigue volteada y los contadores igual.
+6. *Orden.* Con otro intento nuevo (reintentar) las cartas están en otro orden.
+7. *RN-31.* El primer intento no aprobado no muestra los pares que faltaron; el tercero sí, con su explicación.
+
+### 12.9 Pendientes
+
+- La pausa de 3.5 s antes del envío automático de CU-14 y la de CU-15 son constantes del componente; pueden ajustarse según lo que prefieran los testers.
+- El manual de usuario (`docs/manual/`, que no se versiona) ya incluye los dos retos con sus capturas y su `.docx` regenerado.
+- El tablero del memorama es una cuadrícula de 4 columnas fija para 16 cartas; con otro número de pares el diseño se adaptaría, pero no se probó.
+
+### 12.10 Ajustes antes del cierre: tres estrellas en CU-14, rival_demo y publicación
+
+**1. Tres estrellas alcanzables en CU-14 (RN-06, RN-32).** Con el seed original la mejor partida terminaba en 69 / 69 / 96 (93 %, 2 estrellas), así que las 3 estrellas eran inalcanzables. Solo se cambiaron los efectos de las seis decisiones recomendadas (tabla de 12.7): cada indicador sube 40 puntos en total y el camino recomendado termina en **100 / 100 / 100**, es decir 100 % con el modelo adecuado (3 estrellas sin ayuda; 2 con ayuda, por RN-04). Las decisiones aceptables e inadecuadas no cambiaron: elegir siempre las inadecuadas sigue llevando la satisfacción a 0 en el turno 5. Pruebas actualizadas: la calibración unitaria (ahora exige 100 / 100 / 100 y 100 %), el flujo normal e2e de CU-14 (100 %, 3 estrellas, bitácora del turno 1 en 66 / 66 / 68), CP-ST-01 (100 %, 3 estrellas e indicadores finales en 100) y dos e2e que usaban el máximo anterior: el dominio del tema de CU-09 (98 → 100) y las estrellas de la fase 1 en el perfil RF-19 (8 → 9 de 9). Commits `f17f8cb` y `fc025be`.
+
+El seed no reescribe el contenido de un reto que ya tiene intentos. En una base donde alguien ya jugó CU-14, los efectos nuevos no se aplican; en Neon todavía no hay intentos de CU-14, así que el seed crea el reto ya con los valores nuevos.
+
+**2. Efecto de agregar CU-14 a la fase 1 sobre quien ya la tenía completa (RN-01, RN-09).** El estado de una fase se calcula en cada consulta a partir de los retos aprobados; no se guarda. Un estudiante que tenía la fase 1 completa con 2 retos ahora tiene 2 de 3: la fase 1 vuelve a «en progreso» y las fases 2 y 3 quedan bloqueadas hasta que apruebe CU-14 (lo mismo que ya pasó al agregar CU-07). Comprobado en la base local:
+
+| Cuenta | Antes del ajuste | Después del ajuste |
+|---|---|---|
+| `rival_demo` | Fase 1 en progreso (2 / 3), fases 2 y 3 bloqueadas aunque tenía un reto de la fase 2 aprobado | Fase 1 completada (3 / 3), fase 2 en progreso, fase 3 bloqueada |
+| `aventurero_demo` | Sin intentos (empieza como estudiante nuevo); no le afecta | Igual |
+
+Los duelos entre `aventurero_demo` y `rival_demo` siguieron funcionando: su tema en común es «Ciclo de vida del software», igual que antes, porque el demo empieza sin progreso. En una base nueva no había problema: el seed ya le daba a `rival_demo` todos los retos de la fase 1, incluido CU-14. El problema solo aparecía en bases que ya existían (la local y Neon), porque el seed solo creaba a `rival_demo` la primera vez.
+
+Se eligió ajustar solo el seed de la cuenta demo: si `rival_demo` ya existe, `completarFase1DelRival` le agrega un intento aprobado (100 %, 3 estrellas) en cada reto de la fase 1 que le falte, con su XP, su QP y su nivel. Es idempotente (la segunda ejecución no cambia nada) y corre después de cargar el contenido de los retos. Los estudiantes reales no se tocan: recuperan la fase 2 al aprobar CU-14. Se descartaron una regla de «fase ya completada antes» en el código (cambia RN-01 para todos) y una migración que diera CU-14 por aprobado a estudiantes reales (inventa calificaciones). Commit `f6697e9`.
+
+**3. Publicación en Vercel y Neon.** Ver [docs/DESPLIEGUE_VERCEL_NEON.md](docs/DESPLIEGUE_VERCEL_NEON.md). Producción se publica desde `main` (los dos proyectos de Vercel se reconstruyen solos) y las migraciones y el seed de Neon se aplican a mano. El orden importa:
+
+1. **Migración, antes del código.** `20261124162323_cu14_cu15_simulacion_memorama` solo agrega tablas, columnas y valores de enum, así que la API anterior sigue funcionando con ella.
+2. **Código.** Se publica después de la migración.
+3. **Seed, después del código.** El seed crea los retos con las mecánicas nuevas, y la API anterior no conoce esos valores.
+
+Conviene probar los pasos 1 y 3 primero en la rama `preview` de Neon. Ninguna variable de entorno cambia.
+
+Comandos (PowerShell, desde la raíz del repositorio, con Docker abierto). Las URLs de Neon se escriben cuando las pide `Read-Host`, así no quedan en el historial ni en los argumentos. El contenedor del backend local ya trae Prisma y `ts-node`, y `-e` le pasa las variables de la sesión en lugar de las de Compose:
+
+```powershell
+# 1. Subir la rama y abrir el PR hacia develop (en GitHub): feature/cu14-cu15 -> develop
+git push -u origin feature/cu14-cu15
+
+# 2. Neon: primero en la rama preview y después en production (mismos comandos, otras URLs)
+$env:DATABASE_URL = Read-Host "DATABASE_URL de Neon (host -pooler)"
+$env:DIRECT_URL   = Read-Host "DIRECT_URL de Neon (host directo)"
+docker compose run --rm --no-deps -e DATABASE_URL -e DIRECT_URL backend npx prisma migrate status
+#    debe listar como pendiente solo 20261124162323_cu14_cu15_simulacion_memorama
+docker compose run --rm --no-deps -e DATABASE_URL -e DIRECT_URL backend npx prisma migrate deploy
+
+# 3. Publicar el código: en GitHub, PR develop -> main y merge. Vercel reconstruye pickquest-api y pickquest-web
+#    desde main; esperar a que los dos despliegues queden en Ready.
+
+# 4. Seed en Neon production (crea CU-14 y CU-15 y completa la fase 1 de rival_demo si ya existe)
+docker compose run --rm --no-deps -e DATABASE_URL -e DIRECT_URL backend sh -c "npx prisma generate && npx prisma db seed"
+Remove-Item Env:DATABASE_URL, Env:DIRECT_URL
+
+# 5. Sincronizar develop con main (main tiene un merge que develop no tiene)
+git fetch origin
+git switch -c develop --track origin/develop
+git merge origin/main
+git push origin develop
+```
+
+### 12.11 Resultados de la corrida con los ajustes
+
+Corrida completa desde cero el 1 de diciembre de 2026 (11:04 a 12:14), en un proyecto de Compose aparte (`pq_f`) con base nueva, migraciones y seed al arrancar. Incluye los commits `f17f8cb`, `f6697e9`, `fc025be` y `59f7e00`.
+
+| Suite | Resultado |
+|---|---|
+| Unitarias del backend | **332 de 332**, 29 archivos |
+| e2e del backend (`--runInBand`) | **273 de 273**, 17 archivos |
+| `npm run build` del backend y del frontend | Correctos |
+| Lint del frontend | 0 advertencias y 0 errores |
+| Playwright, suite completa 01 a 10 | **96 de 96** en 1.0 h; CP-ST-01 ya comprueba 100 % y 3 estrellas |
+
+Antes de esta corrida hubo dos que no se dieron por buenas:
+
+- La primera encontró 2 fallas en las e2e del backend: CU-09 y RF-19 esperaban el máximo anterior de CU-14. Se corrigieron (`fc025be`). Su suite de Playwright no terminó, porque el equipo entró en suspensión a mitad de la corrida.
+- La segunda (con el equipo despierto durante toda la corrida) pasó unitarias, e2e, builds y lint, pero CP-MM-05 superó el límite de 180 s en Playwright (95 de 96). La traza mostró que no era una falla de la aplicación: cada carga completa de página tardaba de 40 a 60 s en el servidor de desarrollo de Vite en Docker sobre Windows, y CP-MM-05 hace cuatro (en la corrida en verde anterior ya tardaba 2.5 min). Se le dieron 300 s (`59f7e00`) y se repitió todo desde cero.
+
+Registros de la corrida en verde en `docs/evidencias/cu14-cu15/corrida-ajustes/`. Las capturas de `docs/capturas/` y `docs/evidencias/` son las que regeneró esta corrida. Las capturas del manual de usuario se regeneraron después sobre una base limpia.

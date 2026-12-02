@@ -15,9 +15,11 @@ import { DialogoStakeholderEvaluador } from './mecanicas/dialogo-stakeholder/dia
 import { ExpedienteProyectoEvaluador } from './mecanicas/expediente-proyecto/expediente-proyecto.evaluador';
 import { InspeccionSistemaEvaluador } from './mecanicas/inspeccion-sistema/inspeccion-sistema.evaluador';
 import { LineaTiempoEvaluador } from './mecanicas/linea-tiempo/linea-tiempo.evaluador';
+import { MemoramaEvaluador } from './mecanicas/memorama/memorama.evaluador';
 import { MecanicasRegistro } from './mecanicas/mecanicas.registro';
 import { RepartoPresupuestoEvaluador } from './mecanicas/reparto-presupuesto/reparto-presupuesto.evaluador';
 import { SimuladorEscenariosEvaluador } from './mecanicas/simulador-escenarios/simulador-escenarios.evaluador';
+import { SimulacionTurnosEvaluador } from './mecanicas/simulacion-turnos/simulacion-turnos.evaluador';
 import { TableroMoscowEvaluador } from './mecanicas/tablero-moscow/tablero-moscow.evaluador';
 
 @Module({
@@ -37,6 +39,8 @@ import { TableroMoscowEvaluador } from './mecanicas/tablero-moscow/tablero-mosco
     LineaTiempoEvaluador,
     SimuladorEscenariosEvaluador,
     ExpedienteProyectoEvaluador,
+    SimulacionTurnosEvaluador,
+    MemoramaEvaluador,
   ],
   exports: [PlanService],
 })

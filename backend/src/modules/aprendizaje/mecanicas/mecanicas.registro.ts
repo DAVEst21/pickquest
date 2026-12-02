@@ -5,8 +5,10 @@ import { DialogoStakeholderEvaluador } from './dialogo-stakeholder/dialogo-stake
 import { ExpedienteProyectoEvaluador } from './expediente-proyecto/expediente-proyecto.evaluador';
 import { InspeccionSistemaEvaluador } from './inspeccion-sistema/inspeccion-sistema.evaluador';
 import { LineaTiempoEvaluador } from './linea-tiempo/linea-tiempo.evaluador';
+import { MemoramaEvaluador } from './memorama/memorama.evaluador';
 import { RepartoPresupuestoEvaluador } from './reparto-presupuesto/reparto-presupuesto.evaluador';
 import { SimuladorEscenariosEvaluador } from './simulador-escenarios/simulador-escenarios.evaluador';
+import { SimulacionTurnosEvaluador } from './simulacion-turnos/simulacion-turnos.evaluador';
 import { TableroMoscowEvaluador } from './tablero-moscow/tablero-moscow.evaluador';
 import { EvaluadorMecanica } from './tipos';
 
@@ -26,9 +28,11 @@ export class MecanicasRegistro {
     lineaTiempo: LineaTiempoEvaluador,
     readonly escenarios: SimuladorEscenariosEvaluador,
     expediente: ExpedienteProyectoEvaluador,
+    readonly simulacion: SimulacionTurnosEvaluador,
+    readonly memorama: MemoramaEvaluador,
   ) {
     this.porMecanica = new Map(
-      [dialogo, historias, tablero, inspeccion, escenarios, presupuesto, lineaTiempo, expediente].map((e) => [e.mecanica, e]),
+      [dialogo, historias, tablero, inspeccion, escenarios, presupuesto, lineaTiempo, expediente, simulacion, memorama].map((e) => [e.mecanica, e]),
     );
   }
 

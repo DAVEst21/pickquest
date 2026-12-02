@@ -15,6 +15,8 @@ export interface ColumnasPista {
   bloqueId: number | null;
   requiereId: number | null;
   documentoId: number | null;
+  decisionId: number | null;
+  parId: number | null;
 }
 
 const VACIAS: ColumnasPista = {
@@ -26,6 +28,8 @@ const VACIAS: ColumnasPista = {
   bloqueId: null,
   requiereId: null,
   documentoId: null,
+  decisionId: null,
+  parId: null,
 };
 
 const id = (v: unknown): number | null => (typeof v === 'number' ? v : null);
@@ -39,6 +43,10 @@ export function pistaAColumnas(pista: PistaDto): ColumnasPista {
       return { ...VACIAS, tipoPista: 'RANGO_ESCENARIO' };
     case 'DOCUMENTO':
       return { ...VACIAS, tipoPista: 'DOCUMENTO', documentoId: id(pista.documentoId) };
+    case 'DECISION_DESCARTADA':
+      return { ...VACIAS, tipoPista: 'DECISION_DESCARTADA', decisionId: id(pista.decisionId) };
+    case 'PAR_REVELADO':
+      return { ...VACIAS, tipoPista: 'PAR_REVELADO', parId: id(pista.parId) };
     case 'OPCION_DIALOGO':
       return { ...VACIAS, tipoPista: 'OPCION_DIALOGO', opcionId: id(pista.opcionId) };
     case 'COLUMNA_TARJETA':
@@ -75,6 +83,11 @@ export function columnasAPista(uso: UsoAyudaConReferencias | null): PistaDto | n
   switch (uso.tipoPista) {
     case 'DOCUMENTO':
       return { tipo: 'DOCUMENTO', documentoId: uso.documentoId };
+    case 'DECISION_DESCARTADA':
+      return { tipo: 'DECISION_DESCARTADA', decisionId: uso.decisionId };
+    case 'PAR_REVELADO':
+      // Al retomar solo se recuerda que la ayuda ya se usó: las cartas no vuelven a revelarse (el par no se envía).
+      return { tipo: 'PAR_REVELADO' };
     case 'RANGO_ESCENARIO':
       // El servicio completa el rango leyéndolo del escenario del reto.
       return { tipo: 'RANGO_ESCENARIO' };

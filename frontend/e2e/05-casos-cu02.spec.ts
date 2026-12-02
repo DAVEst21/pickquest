@@ -169,8 +169,8 @@ test.beforeEach(async ({ browser }) => {
   for (const r of await sql(
     'SELECT r.* FROM reto r JOIN fase f ON f.id=r."faseId" WHERE f.orden<2 OR (f.orden=2 AND r.orden<2) ORDER BY f.orden,r.orden',
   )) {
-    // CU-07 (Sprint 3) abre la fase 1: se da por aprobado sin recompensa para medir CU-02 como antes.
-    if (r.mecanica === 'EXPEDIENTE_PROYECTO') {
+    // CU-07 y CU-14 (Sprint 3) abren y cierran la fase 1: se dan por aprobados sin recompensa para medir CU-02 como antes.
+    if (r.mecanica === 'EXPEDIENTE_PROYECTO' || r.mecanica === 'SIMULACION_TURNOS') {
       await sql(
         `INSERT INTO intento_reto ("estudianteId","retoId",estado,porcentaje,"calificacionEstrellas",aprobado,"usoAyuda","xpGanado","qpGanado","creadoEn","actualizadoEn","calificadoEn")
          VALUES ($1,$2,'CALIFICADO',100,3,true,false,0,0,now(),now(),now())`,
